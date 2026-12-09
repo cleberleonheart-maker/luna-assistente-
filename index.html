@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#6c4fd6" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Luna - Assistente Virtual</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app" id="app">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" width="28" height="28"><path d="M21 12.79A9 9 0 1 1 11.21 3c.2 0 .4 0 .6.02A7 7 0 0 0 21 12.17c0 .21.01.41 0 .62Z" fill="#f6d365" stroke="#f6d365" stroke-width="1.5"/></svg>
+          </div>
+          <div>
+            <div class="brand-name">Luna</div>
+            <div class="brand-sub">Sua assistente virtual</div>
+          </div>
+        </div>
+        <button class="icon-btn close-sidebar" id="closeSidebar" aria-label="Fechar menu">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item active" data-view="chat">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>Conversa</span>
+        </button>
+        <button class="nav-item" data-view="advice">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l2.9 5.88 6.5.94-4.7 4.58 1.1 6.47L12 16.9 6.2 19.87l1.1-6.47L2.6 8.82l6.5-.94L12 2z"/></svg>
+          <span>Conselhos</span>
+        </button>
+        <button class="nav-item" data-view="notes">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
+          <span>Anotações</span>
+        </button>
+        <button class="nav-item" data-view="tasks">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>Tarefas</span>
+        </button>
+        <button class="nav-item" data-view="mood">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>
+          <span>Meu humor</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1 1 0 0 0 .2 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1 1 0 0 0-1.8.2 1 1 0 0 0-.2.6V21a2 2 0 0 1-4 0v-.1a1 1 0 0 0-1.8-.2 1 1 0 0 0-1.8.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1 1 0 0 0-.2-1.8 1 1 0 0 0-.6-.2H3a2 2 0 0 1 0-4h.1a1 1 0 0 0 .2-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1 1 0 0 0 1.8-.2 1 1 0 0 0 .2-.6V3a2 2 0 0 1 4 0v.1a1 1 0 0 0 1.8.2 1 1 0 0 0 1.8-.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1 1 0 0 0 .2 1.8 1 1 0 0 0 .6.2H21a2 2 0 0 1 0 4h-.1a1 1 0 0 0-.5.2z"/></svg>
+          <span>Configurações</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="daily-card">
+          <div class="daily-label">Conselho do dia</div>
+          <p class="daily-text" id="dailyAdviceText">Carregando...</p>
+        </div>
+        <p class="sidebar-note">Luna funciona offline e guarda seus dados neste aparelho.</p>
+      </div>
+    </aside>
+
+    <div class="overlay" id="overlay"></div>
+
+    <!-- Main -->
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="menuBtn" aria-label="Abrir menu">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <div class="topbar-title-wrap">
+          <h1 class="topbar-title" id="viewTitle">Conversa</h1>
+          <p class="topbar-sub" id="greetingText">Olá!</p>
+        </div>
+        <div class="topbar-avatar" id="topbarAvatar" aria-hidden="true">L</div>
+      </header>
+
+      <!-- CHAT VIEW -->
+      <section class="view active" id="view-chat">
+        <div class="chat-wrap">
+          <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
+
+          <div class="suggestions" id="suggestions">
+            <button class="chip" data-msg="Preciso de um conselho">💡 Me dê um conselho</button>
+            <button class="chip" data-msg="Estou me sentindo desmotivado">🌱 Motivação</button>
+            <button class="chip" data-msg="Como posso me organizar melhor?">📋 Organização</button>
+            <button class="chip" data-msg="Me ajuda a aliviar o estresse">🫶 Aliviar estresse</button>
+            <button class="chip" data-msg="Que horas são?">🕒 Horário</button>
+          </div>
+
+          <div class="composer">
+            <div class="composer-inner">
+              <button class="icon-btn composer-action" id="clearChatBtn" title="Limpar conversa" aria-label="Limpar conversa">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M8 6V4h8v2M7 6l1 13h8l1-13"/></svg>
+              </button>
+              <textarea id="chatInput" rows="1" placeholder="Escreva sua mensagem..." aria-label="Mensagem"></textarea>
+              <button class="send-btn" id="sendBtn" aria-label="Enviar">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+              </button>
+            </div>
+            <p class="composer-hint">Dica: peça "me dê um conselho sobre..." para receber uma orientação personalizada.</p>
+          </div>
+        </div>
+      </section>
+      <!-- ADVICE VIEW -->
+      <section class="view" id="view-advice">
+        <div class="page">
+          <div class="page-header">
+            <h2>Conselhos da Luna</h2>
+            <p>Escolha um tema ou peça um conselho surpresa. A Luna está aqui para te ouvir e orientar.</p>
+          </div>
+
+          <div class="advice-hero">
+            <div class="advice-hero-icon">✨</div>
+            <p class="advice-quote" id="adviceDisplay">Clique em um tema abaixo ou peça um conselho surpresa.</p>
+            <div class="advice-hero-meta" id="adviceMeta">Tema: —</div>
+            <div class="advice-actions">
+              <button class="btn primary" id="randomAdviceBtn">Conselho surpresa</button>
+              <button class="btn ghost" id="copyAdviceBtn">Copiar</button>
+            </div>
+          </div>
+
+          <h3 class="section-title">Escolha um tema</h3>
+          <div class="category-grid" id="adviceCategories">
+            <button class="category-card" data-category="motivacao"><span class="cat-icon">🌱</span><span class="cat-name">Motivação</span></button>
+            <button class="category-card" data-category="ansiedade"><span class="cat-icon">🫶</span><span class="cat-name">Ansiedade</span></button>
+            <button class="category-card" data-category="relacionamentos"><span class="cat-icon">💬</span><span class="cat-name">Relacionamentos</span></button>
+            <button class="category-card" data-category="estudos"><span class="cat-icon">📚</span><span class="cat-name">Estudos</span></button>
+            <button class="category-card" data-category="trabalho"><span class="cat-icon">💼</span><span class="cat-name">Trabalho</span></button>
+            <button class="category-card" data-category="vida"><span class="cat-icon">🌙</span><span class="cat-name">Vida</span></button>
+            <button class="category-card" data-category="autoestima"><span class="cat-icon">💜</span><span class="cat-name">Autoestima</span></button>
+            <button class="category-card" data-category="organizacao"><span class="cat-icon">📋</span><span class="cat-name">Organização</span></button>
+          </div>
+
+          <h3 class="section-title">Favoritos</h3>
+          <div class="favorites-list" id="favoritesList">
+            <p class="empty-state" id="favoritesEmpty">Nenhum conselho salvo ainda. Clique em "Salvar" quando gostar de um.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- NOTES VIEW -->
+      <section class="view" id="view-notes">
+        <div class="page">
+          <div class="page-header row">
+            <div>
+              <h2>Anotações</h2>
+              <p>Guarde ideias, lembretes e pensamentos importantes.</p>
+            </div>
+          </div>
+
+          <div class="card form-card">
+            <label class="field-label" for="noteInput">Nova anotação</label>
+            <textarea id="noteInput" class="input" rows="3" placeholder="Escreva algo que você quer lembrar..."></textarea>
+            <div class="form-actions">
+              <button class="btn primary" id="addNoteBtn">Salvar anotação</button>
+            </div>
+          </div>
+
+          <div class="notes-list" id="notesList"></div>
+        </div>
+      </section>
+
+      <!-- TASKS VIEW -->
+      <section class="view" id="view-tasks">
+        <div class="page">
+          <div class="page-header">
+            <h2>Tarefas</h2>
+            <p>Organize o que você precisa fazer hoje.</p>
+          </div>
+
+          <div class="card form-card">
+            <label class="field-label" for="taskInput">Nova tarefa</label>
+            <div class="input-row">
+              <input id="taskInput" class="input" type="text" placeholder="Ex.: Estudar 30 minutos" />
+              <button class="btn primary" id="addTaskBtn">Adicionar</button>
+            </div>
+          </div>
+
+          <div class="tasks-summary" id="tasksSummary"></div>
+          <div class="tasks-list" id="tasksList"></div>
+        </div>
+      </section>
+
+      <!-- MOOD VIEW -->
+      <section class="view" id="view-mood">
+        <div class="page">
+          <div class="page-header">
+            <h2>Como você está se sentindo?</h2>
+            <p>Registrar seu humor ajuda a Luna a te dar conselhos melhores.</p>
+          </div>
+
+          <div class="mood-grid">
+            <button class="mood-card" data-mood="otimo" data-label="Ótimo" data-emoji="😄"><span class="mood-emoji">😄</span><span>Ótimo</span></button>
+            <button class="mood-card" data-mood="bem" data-label="Bem" data-emoji="🙂"><span class="mood-emoji">🙂</span><span>Bem</span></button>
+            <button class="mood-card" data-mood="ok" data-label="Mais ou menos" data-emoji="😐"><span class="mood-emoji">😐</span><span>Mais ou menos</span></button>
+            <button class="mood-card" data-mood="triste" data-label="Triste" data-emoji="😔"><span class="mood-emoji">😔</span><span>Triste</span></button>
+            <button class="mood-card" data-mood="ansioso" data-label="Ansioso(a)" data-emoji="😰"><span class="mood-emoji">😰</span><span>Ansioso(a)</span></button>
+            <button class="mood-card" data-mood="cansado" data-label="Cansado(a)" data-emoji="😴"><span class="mood-emoji">😴</span><span>Cansado(a)</span></button>
+          </div>
+
+          <div class="card mood-response" id="moodResponse">
+            <p class="mood-response-text" id="moodResponseText">Selecione um humor para receber uma mensagem da Luna.</p>
+          </div>
+
+          <h3 class="section-title">Histórico recente</h3>
+          <div class="mood-history" id="moodHistory"></div>
+        </div>
+      </section>
+
+      <!-- SETTINGS VIEW -->
+      <section class="view" id="view-settings">
+        <div class="page">
+          <div class="page-header">
+            <h2>Configurações</h2>
+            <p>Personalize a Luna do seu jeito.</p>
+          </div>
+
+          <div class="card settings-card">
+            <div class="setting-row">
+              <div>
+                <label class="field-label" for="userNameInput">Seu nome</label>
+                <p class="field-hint">A Luna vai usar seu nome nas conversas.</p>
+              </div>
+              <input id="userNameInput" class="input input-compact" type="text" placeholder="Como quer ser chamado(a)?" />
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <label class="field-label" for="toneSelect">Tom da assistente</label>
+                <p class="field-hint">Define o estilo das respostas da Luna.</p>
+              </div>
+              <select id="toneSelect" class="input input-compact">
+                <option value="amigavel">Amigável e acolhedora</option>
+                <option value="direta">Direta e objetiva</option>
+                <option value="motivacional">Motivacional</option>
+              </select>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <label class="field-label" for="themeSelect">Aparência</label>
+                <p class="field-hint">Escolha entre tema escuro ou claro.</p>
+              </div>
+              <select id="themeSelect" class="input input-compact">
+                <option value="dark">Escuro</option>
+                <option value="light">Claro</option>
+              </select>
+            </div>
+
+            <div class="form-actions">
+              <button class="btn primary" id="saveSettingsBtn">Salvar configurações</button>
+            </div>
+          </div>
+
+          <div class="card settings-card">
+            <h3 class="card-title">Sobre a Luna</h3>
+            <p class="about-text">Luna é uma assistente virtual feita para te acompanhar no dia a dia. Ela conversa, dá conselhos, ajuda a organizar tarefas e anotações, e guarda tudo localmente no seu aparelho.</p>
+            <p class="about-text muted">Versão 1.0.0 • Funciona offline • Seus dados ficam só com você.</p>
+            <div class="form-actions">
+              <button class="btn danger ghost" id="resetDataBtn">Apagar todos os dados</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
