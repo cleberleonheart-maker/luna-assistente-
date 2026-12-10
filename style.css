@@ -1204,3 +1204,26 @@ body.light .toast {
   outline: 2px solid var(--primary-2);
   outline-offset: 2px;
 }
+
+/* Update checker */
+.update-row {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.update-status {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.update-status.ok { color: #7dd9a3; }
+.update-status.warn { color: #f6d365; }
+.update-status.muted { color: var(--text-muted); }
+.update-link {
+  color: #c9b6ff;
+  text-decoration: underline;
+  margin-left: 4px;
+}
+body.light .update-status.ok { color: #2e8b57; }
+body.light .update-link { color: #6c4fd6; }

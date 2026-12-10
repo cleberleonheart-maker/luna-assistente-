@@ -6,6 +6,10 @@
 (() => {
   'use strict';
 
+  const APP_VERSION = '1.1.1';
+  const REPO_RELEASES_URL = 'https://github.com/cleberleonheart-maker/luna-assistente-/releases';
+  const LATEST_RELEASE_API = 'https://api.github.com/repos/cleberleonheart-maker/luna-assistente-/releases/latest';
+
   // ---------- Utilities ----------
   const $ = (sel, ctx = document) => ctx.querySelector(sel);
   const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
@@ -522,6 +526,9 @@
   const exportDataBtn = $('#exportDataBtn');
   const importDataBtn = $('#importDataBtn');
   const importFileInput = $('#importFileInput');
+  const checkUpdateBtn = $('#checkUpdateBtn');
+  const updateStatus = $('#updateStatus');
+  const appVersionLabel = $('#appVersionLabel');
 
   const toastEl = $('#toast');
 
@@ -1112,6 +1119,87 @@
     dailyAdviceText.textContent = `"${d.text}"`;
   }
 
+  // ---------- Update checker ----------
+  function normalizeVersion(v) {
+    return String(v || '').trim().replace(/^v/i, '');
+  }
+
+  function compareVersions(a, b) {
+    const pa = normalizeVersion(a).split('.').map(n => parseInt(n, 10) || 0);
+    const pb = normalizeVersion(b).split('.').map(n => parseInt(n, 10) || 0);
+    const len = Math.max(pa.length, pb.length);
+    for (let i = 0; i < len; i++) {
+      const na = pa[i] || 0;
+      const nb = pb[i] || 0;
+      if (na > nb) return 1;
+      if (na < nb) return -1;
+    }
+    return 0;
+  }
+
+  function setUpdateStatus(text, type) {
+    if (!updateStatus) return;
+    updateStatus.textContent = text;
+    updateStatus.className = `update-status ${type || ''}`.trim();
+  }
+
+  async function checkForUpdates(manual = true) {
+    if (appVersionLabel) appVersionLabel.textContent = APP_VERSION;
+    if (checkUpdateBtn) checkUpdateBtn.disabled = true;
+    setUpdateStatus('Verificando atualizações...', 'muted');
+
+    // Try remote latest release from GitHub; fall back to local version.json when offline/unavailable
+    try {
+      const res = await fetch(LATEST_RELEASE_API, {
+        headers: { 'Accept': 'application/vnd.github+json' },
+        cache: 'no-store'
+      });
+      if (!res.ok) throw new Error('http ' + res.status);
+      const data = await res.json();
+      const latest = normalizeVersion(data.tag_name || data.name || '');
+      const url = data.html_url || REPO_RELEASES_URL;
+      if (!latest) throw new Error('no version');
+
+      if (compareVersions(latest, APP_VERSION) > 0) {
+        setUpdateStatus(`Nova versão disponível: v${latest}. `, 'warn');
+        if (updateStatus) {
+          const a = document.createElement('a');
+          a.href = url;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          a.textContent = 'Baixar atualização';
+          a.className = 'update-link';
+          updateStatus.appendChild(a);
+        }
+        if (manual) showToast(`Atualização disponível: v${latest}`);
+      } else {
+        setUpdateStatus(`Você está na versão mais recente (v${APP_VERSION}).`, 'ok');
+        if (manual) showToast('Você já está na versão mais recente.');
+      }
+      return;
+    } catch (e) {
+      // fallback: local version.json (useful for offline/PWA)
+      try {
+        const res2 = await fetch('./version.json', { cache: 'no-store' });
+        if (res2.ok) {
+          const local = await res2.json();
+          const latestLocal = normalizeVersion(local.version || '');
+          if (latestLocal && compareVersions(latestLocal, APP_VERSION) > 0) {
+            setUpdateStatus(`Nova versão disponível: v${latestLocal}.`, 'warn');
+          } else {
+            setUpdateStatus(`Versão atual: v${APP_VERSION}. (Sem conexão para verificar online)`, 'muted');
+          }
+          if (manual) showToast('Verificação concluída (modo offline).');
+          return;
+        }
+      } catch (_) { /* ignore */ }
+      setUpdateStatus(`Não foi possível verificar agora. Versão atual: v${APP_VERSION}.`, 'muted');
+      if (manual) showToast('Não foi possível verificar atualizações.');
+    } finally {
+      if (checkUpdateBtn) checkUpdateBtn.disabled = false;
+    }
+  }
+
   // ---------- Event wiring ----------
   // ---------- Voice ----------
   let recognition = null;
@@ -1242,6 +1330,7 @@
         importFileInput.value = '';
       });
     }
+    if (checkUpdateBtn) checkUpdateBtn.addEventListener('click', () => checkForUpdates(true));
 
     // Close sidebar on ESC
     document.addEventListener('keydown', (e) => {
@@ -1276,6 +1365,9 @@
     bindEvents();
     setupVoice();
     registerServiceWorker();
+    if (appVersionLabel) appVersionLabel.textContent = APP_VERSION;
+    // Check updates quietly on startup
+    setTimeout(() => { checkForUpdates(false); }, 1200);
   }
 
   if (document.readyState === 'loading') {
