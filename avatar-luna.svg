@@ -162,8 +162,16 @@
     <ellipse cx="49.5" cy="92.8" rx="5" ry="3" fill="url(#blushL)"/>
     <ellipse cx="78.5" cy="92.8" rx="5" ry="3" fill="url(#blushR)"/>
 
-    <!-- tiny moon/star earring detail -->
-    <circle cx="39.5" cy="86.2" r="1.1" fill="#f5d76e"/>
-    <circle cx="88.5" cy="86.2" r="1.1" fill="#f5d76e"/>
+    <!-- moon earrings -->
+    <g filter="url(#glow)">
+      <!-- left earring -->
+      <line x1="39.5" y1="83.8" x2="39.5" y2="85.2" stroke="#f5d76e" stroke-width="0.7" stroke-linecap="round"/>
+      <circle cx="39.2" cy="87.6" r="2.4" fill="#f5d76e"/>
+      <circle cx="40.3" cy="86.7" r="2.0" fill="#2a1f4a"/>
+      <!-- right earring -->
+      <line x1="88.5" y1="83.8" x2="88.5" y2="85.2" stroke="#f5d76e" stroke-width="0.7" stroke-linecap="round"/>
+      <circle cx="88.2" cy="87.6" r="2.4" fill="#f5d76e"/>
+      <circle cx="89.3" cy="86.7" r="2.0" fill="#2a1f4a"/>
+    </g>
   </g>
 </svg>
