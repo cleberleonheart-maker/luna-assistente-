@@ -1,31 +1,35 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Avatar da Luna">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#1a1330"/>
-      <stop offset="100%" stop-color="#3a2a66"/>
+      <stop offset="0%" stop-color="#17112b"/>
+      <stop offset="100%" stop-color="#3a2968"/>
     </linearGradient>
+    <radialGradient id="halo" cx="50%" cy="45%" r="50%">
+      <stop offset="0%" stop-color="#a98cff" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#a98cff" stop-opacity="0"/>
+    </radialGradient>
     <linearGradient id="skin" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#d8b08f"/>
+      <stop offset="0%" stop-color="#d9b392"/>
       <stop offset="100%" stop-color="#c99674"/>
     </linearGradient>
     <linearGradient id="skinShadow" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#cfa184"/>
+      <stop offset="0%" stop-color="#d0a486"/>
       <stop offset="100%" stop-color="#b98567"/>
     </linearGradient>
     <linearGradient id="hair" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#6a452f"/>
-      <stop offset="100%" stop-color="#3f2618"/>
+      <stop offset="0%" stop-color="#6f4a33"/>
+      <stop offset="100%" stop-color="#3d2417"/>
     </linearGradient>
     <linearGradient id="hair2" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#7a5238"/>
+      <stop offset="0%" stop-color="#82583d"/>
       <stop offset="100%" stop-color="#4a2d1d"/>
     </linearGradient>
     <radialGradient id="blushL" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#d38a88" stop-opacity="0.35"/>
+      <stop offset="0%" stop-color="#d38a88" stop-opacity="0.32"/>
       <stop offset="100%" stop-color="#d38a88" stop-opacity="0"/>
     </radialGradient>
     <radialGradient id="blushR" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#d38a88" stop-opacity="0.35"/>
+      <stop offset="0%" stop-color="#d38a88" stop-opacity="0.32"/>
       <stop offset="100%" stop-color="#d38a88" stop-opacity="0"/>
     </radialGradient>
     <radialGradient id="starGlow" cx="50%" cy="50%" r="50%">
@@ -36,7 +40,7 @@
       <feDropShadow dx="0" dy="1.5" stdDeviation="1.4" flood-color="#120b22" flood-opacity="0.28"/>
     </filter>
     <filter id="glow">
-      <feGaussianBlur stdDeviation="1.2" result="blur"/>
+      <feGaussianBlur stdDeviation="1.3" result="blur"/>
       <feMerge>
         <feMergeNode in="blur"/>
         <feMergeNode in="SourceGraphic"/>
@@ -46,8 +50,13 @@
 
   <!-- dark background -->
   <rect width="128" height="128" rx="36" fill="url(#bg)"/>
+  <ellipse cx="64" cy="62" rx="40" ry="38" fill="url(#halo)"/>
+
+  <!-- moon -->
   <circle cx="98" cy="28" r="11.5" fill="#f5d76e" opacity="0.95"/>
-  <circle cx="103.5" cy="23.5" r="10" fill="#3a2a66"/>
+  <circle cx="103.5" cy="23.5" r="10" fill="#2f2358"/>
+  <circle cx="95" cy="30" r="1.2" fill="#e8c85a" opacity="0.5"/>
+  <circle cx="99" cy="33" r="0.8" fill="#e8c85a" opacity="0.35"/>
 
   <!-- bright stars -->
   <g filter="url(#glow)">
@@ -61,41 +70,43 @@
       <path d="M108 64l1.2 2.4 2.7.3-2 1.9.5 2.7-2.4-1.3-2.4 1.3.5-2.7-2-1.9 2.7-.3z"/>
       <path d="M52 14l1 2 2.2.3-1.6 1.5.4 2.1-2-1.1-2 1.1.4-2.1-1.6-1.5 2.2-.3z"/>
       <path d="M84 104l0.9 1.8 2 .2-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.2z"/>
+      <path d="M18 108l0.8 1.6 1.8.2-1.3 1.2.3 1.8-1.6-.9-1.6.9.3-1.8-1.3-1.2 1.8-.2z"/>
     </g>
   </g>
-  <!-- soft star glows -->
-  <circle cx="24" cy="64" r="6" fill="url(#starGlow)" opacity="0.35"/>
-  <circle cx="108" cy="68" r="5" fill="url(#starGlow)" opacity="0.3"/>
+  <circle cx="24" cy="64" r="6.5" fill="url(#starGlow)" opacity="0.35"/>
+  <circle cx="108" cy="68" r="5.5" fill="url(#starGlow)" opacity="0.3"/>
   <circle cx="52" cy="17" r="4.5" fill="url(#starGlow)" opacity="0.3"/>
 
   <g transform="translate(0,8)">
     <!-- clothing (black/dark) -->
-    <path d="M24 114c3-18 18-27 40-27s37 9 40 27" fill="#1b1b24"/>
-    <path d="M24 114c3-18 18-27 40-27s37 9 40 27" fill="none" stroke="#6f63a8" stroke-opacity="0.35"/>
-    <path d="M53 87l11 10 11-10" fill="none" stroke="#5a5372" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M24 114c3-18 18-27 40-27s37 9 40 27" fill="#181821"/>
+    <path d="M24 114c3-18 18-27 40-27s37 9 40 27" fill="none" stroke="#7568ad" stroke-opacity="0.35"/>
+    <path d="M53 87l11 10 11-10" fill="none" stroke="#5d5678" stroke-width="1.6" stroke-linecap="round"/>
     <path d="M64 96v16" fill="none" stroke="#3a3648" stroke-width="1.2"/>
+    <!-- small star pendant -->
+    <path d="M64 103l1 2 2.2.3-1.6 1.5.4 2.2-2-1.1-2 1.1.4-2.2-1.6-1.5 2.2-.3z" fill="#f5d76e" opacity="0.9"/>
 
-    <!-- hair back (loose curly) -->
+    <!-- hair back (loose curly, a bit more volume) -->
     <g fill="url(#hair)">
-      <path d="M28 84c-4-6-5-14-5-24 0-28 16-46 41-46s41 18 41 46c0 10-1 18-5 24-2-5-4-9-4-16 0-10 3-18 0-27-5-10-14-16-32-16s-27 6-32 16c-3 9 0 17 0 27 0 7-2 11-4 16z"/>
+      <path d="M27 85c-4-6-6-15-6-25 0-29 17-47 43-47s43 18 43 47c0 10-2 19-6 25-2-5-4-9-4-16 0-10 3-18 0-28-5-10-15-17-33-17s-28 7-33 17c-3 10 0 18 0 28 0 7-2 11-4 16z"/>
       <!-- loose curls left -->
-      <circle cx="25" cy="52" r="7.5"/><circle cx="23" cy="65" r="7"/><circle cx="24" cy="78" r="6.8"/>
-      <circle cx="28" cy="90" r="6.2"/><circle cx="35" cy="99" r="5.5"/><circle cx="44" cy="104" r="4.5"/>
+      <circle cx="24" cy="52" r="7.8"/><circle cx="22" cy="65" r="7.3"/><circle cx="23" cy="79" r="7"/>
+      <circle cx="27" cy="91" r="6.5"/><circle cx="34" cy="100" r="5.8"/><circle cx="43" cy="105" r="4.8"/><circle cx="51" cy="108" r="3.8"/>
       <!-- loose curls right -->
-      <circle cx="103" cy="52" r="7.5"/><circle cx="105" cy="65" r="7"/><circle cx="104" cy="78" r="6.8"/>
-      <circle cx="100" cy="90" r="6.2"/><circle cx="93" cy="99" r="5.5"/><circle cx="84" cy="104" r="4.5"/>
+      <circle cx="104" cy="52" r="7.8"/><circle cx="106" cy="65" r="7.3"/><circle cx="105" cy="79" r="7"/>
+      <circle cx="101" cy="91" r="6.5"/><circle cx="94" cy="100" r="5.8"/><circle cx="85" cy="105" r="4.8"/><circle cx="77" cy="108" r="3.8"/>
       <!-- top curls -->
-      <circle cx="40" cy="28" r="7.5"/><circle cx="52" cy="22" r="7.8"/><circle cx="65" cy="20" r="8"/>
-      <circle cx="78" cy="22" r="7.8"/><circle cx="90" cy="30" r="7.2"/><circle cx="33" cy="40" r="7"/>
-      <circle cx="97" cy="40" r="7"/>
+      <circle cx="39" cy="27" r="7.8"/><circle cx="51" cy="21" r="8.2"/><circle cx="64" cy="19" r="8.4"/>
+      <circle cx="77" cy="21" r="8.2"/><circle cx="89" cy="28" r="7.6"/><circle cx="32" cy="39" r="7.2"/>
+      <circle cx="96" cy="39" r="7.2"/><circle cx="28" cy="46" r="6.5"/><circle cx="100" cy="46" r="6.5"/>
     </g>
     <!-- curl highlights -->
-    <g fill="none" stroke="#b58a67" stroke-width="1.3" stroke-linecap="round" opacity="0.45">
-      <path d="M28 48c2-2 6-2 8 0"/><path d="M25 64c2-2 6-2 8 1"/><path d="M27 79c2-2 6-2 8 1"/>
-      <path d="M31 92c2-2 5-1 7 1"/>
-      <path d="M92 48c2-2 6-2 8 0"/><path d="M95 64c2-2 6-1 8 1"/><path d="M93 79c2-2 6-2 8 1"/>
-      <path d="M90 92c2-2 5-1 7 1"/>
-      <path d="M47 25c3-2 8-2 11 0"/><path d="M70 24c3-2 8-2 11 0"/><path d="M58 20c3-2 8-2 11 0"/>
+    <g fill="none" stroke="#c79a74" stroke-width="1.3" stroke-linecap="round" opacity="0.42">
+      <path d="M27 48c2.2-2.2 6.2-2.2 8.4 0"/><path d="M24 64c2.2-2.2 6.2-2 8.4 1"/><path d="M26 80c2.2-2.2 6.2-2 8.4 1"/>
+      <path d="M30 93c2-2 5.2-1 7.2 1"/>
+      <path d="M92.6 48c2.2-2.2 6.2-2.2 8.4 0"/><path d="M95.6 64c2.2-2.2 6.2-2 8.4 1"/><path d="M93.6 80c2.2-2.2 6.2-2 8.4 1"/>
+      <path d="M90.8 93c2-2 5.2-1 7.2 1"/>
+      <path d="M46 24c3.2-2.2 8.5-2.2 11.5 0"/><path d="M70.5 23c3.2-2.2 8.5-2.2 11.5 0"/><path d="M58 19c3.2-2.2 8.5-2.2 11.5 0"/>
     </g>
 
     <!-- neck -->
@@ -105,7 +116,7 @@
     <g filter="url(#softShadow)">
       <path d="M41 73c0-20 10-36 23-36s23 16 23 36v12c0 16-9.5 29-23 29S41 101 41 85V73z" fill="url(#skin)"/>
     </g>
-    <path d="M74 43c6 6 9 15 9 28v12c0 11-4 20-11 25 9-5 15-15 15-27V73c0-14-5-24-13-30z" fill="#bf8e74" opacity="0.30"/>
+    <path d="M74 43c6 6 9 15 9 28v12c0 11-4 20-11 25 9-5 15-15 15-27V73c0-14-5-24-13-30z" fill="#bf8e74" opacity="0.28"/>
 
     <!-- loose fringe / curls around face -->
     <g fill="url(#hair2)">
@@ -114,8 +125,10 @@
       <circle cx="70" cy="58" r="4.8"/><circle cx="79" cy="62" r="5"/><circle cx="86" cy="68" r="4.5"/>
     </g>
     <!-- loose side strands -->
-    <path d="M38 72c-2 6-2 14 1 22" fill="none" stroke="#6a452f" stroke-width="2.2" stroke-linecap="round"/>
-    <path d="M90 72c2 6 2 14-1 22" fill="none" stroke="#6a452f" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M38 72c-2.2 7-2.2 15 1 23" fill="none" stroke="#6f4a33" stroke-width="2.3" stroke-linecap="round"/>
+    <path d="M90 72c2.2 7 2.2 15-1 23" fill="none" stroke="#6f4a33" stroke-width="2.3" stroke-linecap="round"/>
+    <path d="M35 78c-1.5 6-1 13 1.5 19" fill="none" stroke="#5a3b28" stroke-width="1.5" stroke-linecap="round" opacity="0.7"/>
+    <path d="M93 78c1.5 6 1 13-1.5 19" fill="none" stroke="#5a3b28" stroke-width="1.5" stroke-linecap="round" opacity="0.7"/>
 
     <!-- eyebrows (relaxed) -->
     <path d="M47 76.5c3.6-2.6 9-2.8 12.5 0" fill="none" stroke="#5a4033" stroke-width="1.7" stroke-linecap="round"/>
@@ -125,10 +138,12 @@
     <g>
       <path d="M47.5 84.8c2.4-2.2 7.8-2.2 10.2 0c-2.4 1.9-7.8 1.9-10.2 0z" fill="#fbf4ef"/>
       <path d="M70.3 84.8c2.4-2.2 7.8-2.2 10.2 0c-2.4 1.9-7.8 1.9-10.2 0z" fill="#fbf4ef"/>
-      <circle cx="52.8" cy="84.6" r="2.3" fill="#4f3d34"/>
-      <circle cx="75.6" cy="84.6" r="2.3" fill="#4f3d34"/>
-      <circle cx="53.6" cy="83.8" r="0.8" fill="#ffffff"/>
-      <circle cx="76.4" cy="83.8" r="0.8" fill="#ffffff"/>
+      <circle cx="52.8" cy="84.6" r="2.35" fill="#4f3d34"/>
+      <circle cx="75.6" cy="84.6" r="2.35" fill="#4f3d34"/>
+      <circle cx="53.6" cy="83.8" r="0.85" fill="#ffffff"/>
+      <circle cx="76.4" cy="83.8" r="0.85" fill="#ffffff"/>
+      <circle cx="52.2" cy="85.5" r="0.45" fill="#fff" opacity="0.7"/>
+      <circle cx="75" cy="85.5" r="0.45" fill="#fff" opacity="0.7"/>
       <path d="M47.2 84.6c2.5-2.5 8.3-2.5 10.8 0" fill="none" stroke="#5a4033" stroke-width="1.1" stroke-linecap="round"/>
       <path d="M70 84.6c2.5-2.5 8.3-2.5 10.8 0" fill="none" stroke="#5a4033" stroke-width="1.1" stroke-linecap="round"/>
       <path d="M49 86.1c2 0.9 5.4 0.9 7.4 0" fill="none" stroke="#c79e8e" stroke-width="0.8" stroke-linecap="round" opacity="0.75"/>
@@ -147,7 +162,7 @@
     <ellipse cx="49.5" cy="92.8" rx="5" ry="3" fill="url(#blushL)"/>
     <ellipse cx="78.5" cy="92.8" rx="5" ry="3" fill="url(#blushR)"/>
 
-    <!-- tiny moon earring / detail -->
+    <!-- tiny moon/star earring detail -->
     <circle cx="39.5" cy="86.2" r="1.1" fill="#f5d76e"/>
     <circle cx="88.5" cy="86.2" r="1.1" fill="#f5d76e"/>
   </g>
