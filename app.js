@@ -56,7 +56,8 @@
     settings: {
       userName: '',
       tone: 'amigavel', // amigavel | direta | motivacional
-      theme: 'dark'
+      theme: 'dark',
+      tts: false
     },
     messages: [],
     notes: [],
@@ -293,6 +294,19 @@
     return n.includes('estou triste') || n.includes('estou ansioso') || n.includes('estou ansiosa') || n.includes('estou cansado') || n.includes('estou cansada') || n.includes('estou mal') || n.includes('estou feliz') || n.includes('estou bem') || n.includes('me sentindo');
   }
 
+  function extractAfter(text, patterns) {
+    const raw = String(text).trim();
+    const lower = raw.toLowerCase();
+    for (const p of patterns) {
+      const i = lower.indexOf(p);
+      if (i !== -1) {
+        const rest = raw.slice(i + p.length).trim().replace(/^[\s:,-]+/, '');
+        if (rest) return rest;
+      }
+    }
+    return '';
+  }
+
   function buildAdviceResponse(category, userText) {
     const picked = category ? getAdviceForCategory(category) : getRandomAdvice(null);
     const catLabel = CATEGORY_LABELS[picked.category] || 'Vida';
@@ -381,12 +395,76 @@
       return buildAdviceResponse(category, text);
     }
 
-    // Notes/tasks shortcuts
+    // Set name by chat
+    const nameMatch = text.match(/(?:meu nome e|me chamo|pode me chamar de|me chame de)\s+(.+)/i);
+    if (nameMatch) {
+      const newName = nameMatch[1].trim().replace(/[.!?]+$/,'').slice(0,40);
+      if (newName) {
+        state.settings.userName = newName;
+        saveState();
+        setGreeting();
+        return `Prazer, ${newName}! Vou te chamar assim a partir de agora.`;
+      }
+    }
+
+    // Change tone by chat
+    if (n.includes('tom direto') || n.includes('modo direto')) { state.settings.tone='direta'; saveState(); return 'Pronto! Mudei meu tom para direto e objetivo.'; }
+    if (n.includes('tom amigavel') || n.includes('modo amigavel')) { state.settings.tone='amigavel'; saveState(); return 'Pronto! Mudei meu tom para amigável e acolhedor.'; }
+    if (n.includes('tom motivacional') || n.includes('modo motivacional')) { state.settings.tone='motivacional'; saveState(); return 'Pronto! Mudei meu tom para motivacional.'; }
+
+    // Breathing exercise
+    if (n.includes('respirar') || n.includes('respiracao') || n.includes('exercicio de respiracao')) {
+      return `Vamos fazer um exercício rápido de respiração:\n\n- Inspire pelo nariz por **4 segundos**\n- Segure o ar por **4 segundos**\n- Solte pela boca por **6 segundos**\n\nRepita por 5 ciclos. Se quiser, eu também posso te dar um conselho sobre ansiedade.`;
+    }
+
+    // Quick help
+    if (n === 'ajuda' || n === 'comandos' || n.includes('o que voce pode fazer')) {
+      return `Aqui vai o que eu posso fazer:\n\n- **Conselhos**: "me dê um conselho sobre estudos"\n- **Anotar**: "anotar comprar leite"\n- **Tarefa**: "tarefa estudar 30 minutos"\n- **Salvar conselho**: "salvar esse conselho"\n- **Seu nome**: "meu nome é Ana"\n- **Tom**: "tom direto / amigável / motivacional"\n- **Respiração**: "fazer exercício de respiração"\n- **Hora/data**: "que horas são?" / "que dia é hoje?"\n\nVocê também pode usar as abas para Anotações, Tarefas, Humor e Configurações.`;
+    }
+
+    // Save advice to favorites by chat
+    if (n.includes('salvar') && n.includes('conselho')) {
+      const last = [...state.messages].reverse().find(m => m.role === 'assistant' && m.text.includes('"'));
+      if (last) {
+        const match = last.text.match(/"([^"]{10,})"/);
+        if (match) {
+          const textFav = match[1];
+          if (!state.favorites.some(f => f.text === textFav)) {
+            state.favorites.unshift({ id: uid(), text: textFav, category: detectCategory(last.text) || 'vida', time: nowISO() });
+            saveState();
+          }
+          return `Pronto, salvei esse conselho nos seus favoritos. Você pode ver na aba "Conselhos".`;
+        }
+      }
+      return `Não encontrei um conselho recente para salvar. Peça um conselho primeiro e depois diga "salvar conselho".`;
+    }
+
+    // Create note by chat: "anotar ..." / "anote ..."
+    if (n.startsWith('anotar ') || n.startsWith('anote ') || n.startsWith('lembrete ') || n.startsWith('nota ')) {
+      const content = extractAfter(text, ['anotar', 'anote', 'lembrete', 'nota']);
+      if (content) {
+        state.notes.unshift({ id: uid(), text: content, time: nowISO() });
+        saveState();
+        renderNotes();
+        return `Anotado! Salvei na aba "Anotações": "${content}"`;
+      }
+    }
     if (n.includes('anotar') || n.includes('anotacao') || n.includes('lembrete')) {
-      return `Posso te ajudar com isso! Vá até a aba "Anotações" para salvar sua anotação. Assim ela fica guardada neste aparelho.`;
+      return `Posso anotar para você. Escreva assim: *"anotar comprar leite"* — ou use a aba "Anotações".`;
+    }
+
+    // Create task by chat: "tarefa ..." / "adicionar tarefa ..."
+    if (n.startsWith('tarefa ') || n.startsWith('adicionar tarefa ') || n.startsWith('nova tarefa ')) {
+      const content = extractAfter(text, ['adicionar tarefa', 'nova tarefa', 'tarefa']);
+      if (content) {
+        state.tasks.unshift({ id: uid(), text: content, done: false, time: nowISO() });
+        saveState();
+        renderTasks();
+        return `Tarefa adicionada: "${content}". Você pode marcar como concluída na aba "Tarefas".`;
+      }
     }
     if (n.includes('tarefa') || n.includes('to do') || n.includes('afazer') || n.includes('a fazer')) {
-      return `Boa ideia se organizar! Abra a aba "Tarefas" para adicionar o que você precisa fazer e marcar quando concluir.`;
+      return `Posso criar uma tarefa. Escreva assim: *"tarefa estudar 30 minutos"* — ou use a aba "Tarefas".`;
     }
 
     // Default helpful response
@@ -412,6 +490,7 @@
   const chatInput = $('#chatInput');
   const sendBtn = $('#sendBtn');
   const clearChatBtn = $('#clearChatBtn');
+  const micBtn = $('#micBtn');
   const suggestionChips = $$('.chip[data-msg]');
 
   const dailyAdviceText = $('#dailyAdviceText');
@@ -440,6 +519,9 @@
   const themeSelect = $('#themeSelect');
   const saveSettingsBtn = $('#saveSettingsBtn');
   const resetDataBtn = $('#resetDataBtn');
+  const exportDataBtn = $('#exportDataBtn');
+  const importDataBtn = $('#importDataBtn');
+  const importFileInput = $('#importFileInput');
 
   const toastEl = $('#toast');
 
@@ -614,6 +696,20 @@
     appendMessageEl('user', text, msg.time, true);
   }
 
+  function speakText(text) {
+    if (!state.settings.tts) return;
+    if (!('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const clean = String(text).replace(/["*#]/g, '').replace(/\n+/g, '. ').slice(0, 600);
+      const u = new SpeechSynthesisUtterance(clean);
+      u.lang = 'pt-BR';
+      u.rate = 1;
+      u.pitch = 1;
+      window.speechSynthesis.speak(u);
+    } catch (e) { /* ignore */ }
+  }
+
   function addBotMessage(text, persist = true) {
     const msg = { role: 'assistant', text, time: nowISO() };
     if (persist) {
@@ -621,6 +717,7 @@
       saveState();
     }
     appendMessageEl('assistant', text, msg.time, true);
+    speakText(text);
   }
 
   function handleSend() {
@@ -922,12 +1019,16 @@
     userNameInput.value = state.settings.userName || '';
     toneSelect.value = state.settings.tone || 'amigavel';
     themeSelect.value = state.settings.theme || 'dark';
+    const ttsToggle = document.getElementById('ttsToggle');
+    if (ttsToggle) ttsToggle.checked = !!state.settings.tts;
   }
 
   function saveSettings() {
     state.settings.userName = userNameInput.value.trim().slice(0, 40);
     state.settings.tone = toneSelect.value;
     state.settings.theme = themeSelect.value;
+    const ttsToggle = document.getElementById('ttsToggle');
+    if (ttsToggle) state.settings.tts = ttsToggle.checked;
     saveState();
     applyTheme();
     setGreeting();
@@ -949,6 +1050,62 @@
     showToast('Todos os dados foram apagados.');
   }
 
+  function exportData() {
+    try {
+      const data = JSON.stringify(state, null, 2);
+      const blob = new Blob([data], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `luna-backup-${dayKey()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Backup exportado.');
+    } catch (e) {
+      showToast('Não foi possível exportar o backup.');
+    }
+  }
+
+  function importData(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || ''));
+        if (!parsed || typeof parsed !== 'object') throw new Error('invalid');
+        // merge safely with defaults
+        const base = defaultState();
+        state = {
+          ...base,
+          ...parsed,
+          settings: { ...base.settings, ...(parsed.settings || {}) },
+          messages: Array.isArray(parsed.messages) ? parsed.messages : base.messages,
+          notes: Array.isArray(parsed.notes) ? parsed.notes : base.notes,
+          tasks: Array.isArray(parsed.tasks) ? parsed.tasks : base.tasks,
+          moods: Array.isArray(parsed.moods) ? parsed.moods : base.moods,
+          favorites: Array.isArray(parsed.favorites) ? parsed.favorites : base.favorites,
+          dailyAdvice: (parsed.dailyAdvice && typeof parsed.dailyAdvice === 'object') ? parsed.dailyAdvice : base.dailyAdvice
+        };
+        saveState();
+        applyTheme();
+        loadSettingsForm();
+        setGreeting();
+        renderMessages();
+        renderNotes();
+        renderTasks();
+        renderMoodHistory();
+        renderFavorites();
+        renderDailyAdvice();
+        showToast('Backup importado com sucesso.');
+      } catch (e) {
+        showToast('Arquivo de backup inválido.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
   // ---------- Daily advice ----------
   function renderDailyAdvice() {
     const d = getDailyAdvice();
@@ -956,6 +1113,56 @@
   }
 
   // ---------- Event wiring ----------
+  // ---------- Voice ----------
+  let recognition = null;
+  let recognizing = false;
+
+  function setupVoice() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      if (micBtn) micBtn.style.display = 'none';
+      return;
+    }
+    recognition = new SR();
+    recognition.lang = 'pt-BR';
+    recognition.interimResults = true;
+    recognition.continuous = false;
+
+    recognition.onstart = () => {
+      recognizing = true;
+      if (micBtn) micBtn.classList.add('listening');
+      showToast('Ouvindo... pode falar.');
+    };
+    recognition.onend = () => {
+      recognizing = false;
+      if (micBtn) micBtn.classList.remove('listening');
+    };
+    recognition.onerror = (e) => {
+      recognizing = false;
+      if (micBtn) micBtn.classList.remove('listening');
+      if (e.error !== 'no-speech' && e.error !== 'aborted') showToast('Não consegui ouvir. Tente novamente.');
+    };
+    recognition.onresult = (event) => {
+      let transcript = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        transcript += event.results[i][0].transcript;
+      }
+      chatInput.value = transcript;
+      autoResizeTextarea();
+      // if final result, send automatically
+      const last = event.results[event.results.length - 1];
+      if (last && last.isFinal) {
+        setTimeout(() => { if (chatInput.value.trim()) handleSend(); }, 250);
+      }
+    };
+  }
+
+  function toggleMic() {
+    if (!recognition) { showToast('Reconhecimento de voz não suportado neste dispositivo.'); return; }
+    if (recognizing) { try { recognition.stop(); } catch (e) {} return; }
+    try { recognition.start(); } catch (e) { showToast('Não foi possível iniciar o microfone.'); }
+  }
+
   function bindEvents() {
     // Sidebar
     menuBtn.addEventListener('click', openSidebar);
@@ -976,13 +1183,18 @@
       }
     });
     clearChatBtn.addEventListener('click', clearChat);
+    if (micBtn) micBtn.addEventListener('click', toggleMic);
 
     suggestionChips.forEach(chip => {
       chip.addEventListener('click', () => {
         const msg = chip.dataset.msg || chip.textContent;
         chatInput.value = msg;
         autoResizeTextarea();
-        handleSend();
+        if (msg.endsWith(' ')) {
+          chatInput.focus();
+        } else {
+          handleSend();
+        }
       });
     });
 
@@ -1021,6 +1233,15 @@
     // Settings
     saveSettingsBtn.addEventListener('click', saveSettings);
     resetDataBtn.addEventListener('click', handleReset);
+    if (exportDataBtn) exportDataBtn.addEventListener('click', exportData);
+    if (importDataBtn && importFileInput) {
+      importDataBtn.addEventListener('click', () => importFileInput.click());
+      importFileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        importData(file);
+        importFileInput.value = '';
+      });
+    }
 
     // Close sidebar on ESC
     document.addEventListener('keydown', (e) => {
@@ -1053,6 +1274,7 @@
     // Show an initial advice
     showAdvice(null);
     bindEvents();
+    setupVoice();
     registerServiceWorker();
   }
 

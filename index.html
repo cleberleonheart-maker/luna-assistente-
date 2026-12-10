@@ -93,9 +93,11 @@
           <div class="suggestions" id="suggestions">
             <button class="chip" data-msg="Preciso de um conselho">💡 Me dê um conselho</button>
             <button class="chip" data-msg="Estou me sentindo desmotivado">🌱 Motivação</button>
-            <button class="chip" data-msg="Como posso me organizar melhor?">📋 Organização</button>
             <button class="chip" data-msg="Me ajuda a aliviar o estresse">🫶 Aliviar estresse</button>
-            <button class="chip" data-msg="Que horas são?">🕒 Horário</button>
+            <button class="chip" data-msg="Como posso me organizar melhor?">📋 Organização</button>
+            <button class="chip" data-msg="Faça um exercício de respiração comigo">🌬️ Respirar</button>
+            <button class="chip" data-msg="anotar ">📝 Anotar...</button>
+            <button class="chip" data-msg="tarefa ">✅ Criar tarefa...</button>
           </div>
 
           <div class="composer">
@@ -103,12 +105,15 @@
               <button class="icon-btn composer-action" id="clearChatBtn" title="Limpar conversa" aria-label="Limpar conversa">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M8 6V4h8v2M7 6l1 13h8l1-13"/></svg>
               </button>
+              <button class="icon-btn composer-action" id="micBtn" title="Falar por voz" aria-label="Falar por voz">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v4M8 23h8"/></svg>
+              </button>
               <textarea id="chatInput" rows="1" placeholder="Escreva sua mensagem..." aria-label="Mensagem"></textarea>
               <button class="send-btn" id="sendBtn" aria-label="Enviar">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
               </button>
             </div>
-            <p class="composer-hint">Dica: peça "me dê um conselho sobre..." para receber uma orientação personalizada.</p>
+            <p class="composer-hint">Dica: peça "me dê um conselho sobre..." ou use o microfone para falar.</p>
           </div>
         </div>
       </section>
@@ -258,15 +263,36 @@
               </select>
             </div>
 
+            <div class="setting-row">
+              <div>
+                <label class="field-label" for="ttsToggle">Voz da Luna (falar respostas)</label>
+                <p class="field-hint">Quando ativado, a Luna lê as respostas em voz alta (quando suportado pelo dispositivo).</p>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" id="ttsToggle" />
+                <span class="toggle-ui" aria-hidden="true"></span>
+              </label>
+            </div>
+
             <div class="form-actions">
               <button class="btn primary" id="saveSettingsBtn">Salvar configurações</button>
             </div>
           </div>
 
           <div class="card settings-card">
+            <h3 class="card-title">Seus dados</h3>
+            <p class="about-text">Exporte um backup dos seus dados ou importe um backup salvo anteriormente.</p>
+            <div class="form-actions">
+              <button class="btn ghost" id="exportDataBtn">Exportar backup</button>
+              <button class="btn ghost" id="importDataBtn">Importar backup</button>
+              <input type="file" id="importFileInput" accept="application/json" style="display:none" />
+            </div>
+          </div>
+
+          <div class="card settings-card">
             <h3 class="card-title">Sobre a Luna</h3>
             <p class="about-text">Luna é uma assistente virtual feita para te acompanhar no dia a dia. Ela conversa, dá conselhos, ajuda a organizar tarefas e anotações, e guarda tudo localmente no seu aparelho.</p>
-            <p class="about-text muted">Versão 1.0.0 • Funciona offline • Seus dados ficam só com você.</p>
+            <p class="about-text muted">Versão 1.1.0 • Funciona offline • Seus dados ficam só com você.</p>
             <div class="form-actions">
               <button class="btn danger ghost" id="resetDataBtn">Apagar todos os dados</button>
             </div>
