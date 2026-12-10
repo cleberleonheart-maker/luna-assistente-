@@ -137,6 +137,7 @@
             <div class="advice-actions">
               <button class="btn primary" id="randomAdviceBtn">Conselho surpresa</button>
               <button class="btn ghost" id="copyAdviceBtn">Copiar</button>
+              <button class="btn ghost" id="shareAdviceBtn">Compartilhar</button>
             </div>
           </div>
 
@@ -181,6 +182,10 @@
             </div>
           </div>
 
+          <div class="tools-row">
+            <input id="noteSearchInput" class="input" type="text" placeholder="Buscar anotações..." />
+          </div>
+
           <div class="notes-list" id="notesList"></div>
         </div>
       </section>
@@ -199,6 +204,11 @@
               <input id="taskInput" class="input" type="text" placeholder="Ex.: Estudar 30 minutos" />
               <button class="btn primary" id="addTaskBtn">Adicionar</button>
             </div>
+          </div>
+
+          <div class="tools-row tools-row-split">
+            <input id="taskSearchInput" class="input" type="text" placeholder="Buscar tarefas..." />
+            <button class="btn ghost" id="clearDoneTasksBtn">Limpar concluídas</button>
           </div>
 
           <div class="tasks-summary" id="tasksSummary"></div>
@@ -244,6 +254,11 @@
             <div class="advice-hero-icon">🔮</div>
             <p class="advice-quote" id="horoscopeDisplay">Selecione seu signo para ver o horóscopo de hoje.</p>
             <div class="advice-hero-meta" id="horoscopeMeta">Signo: — • Data: —</div>
+            <div class="horoscope-extras" id="horoscopeExtras">
+              <span class="pill">Cor: —</span>
+              <span class="pill">Número: —</span>
+              <span class="pill">Clima: —</span>
+            </div>
             <div class="advice-actions">
               <button class="btn primary" id="horoscopeTodayBtn">Ver horóscopo de hoje</button>
               <button class="btn ghost" id="copyHoroscopeBtn">Copiar</button>
@@ -264,6 +279,45 @@
             <button class="category-card zodiac-card" data-sign="capricornio"><span class="cat-icon">♑</span><span class="cat-name">Capricórnio</span><span class="zodiac-date">22/12 - 19/01</span></button>
             <button class="category-card zodiac-card" data-sign="aquario"><span class="cat-icon">♒</span><span class="cat-name">Aquário</span><span class="zodiac-date">20/01 - 18/02</span></button>
             <button class="category-card zodiac-card" data-sign="peixes"><span class="cat-icon">♓</span><span class="cat-name">Peixes</span><span class="zodiac-date">19/02 - 20/03</span></button>
+          </div>
+
+          <div class="card compat-card">
+            <h3 class="card-title">Compatibilidade</h3>
+            <p class="field-hint" style="margin-bottom:12px;">Escolha dois signos para ver como a combinação do dia pode fluir.</p>
+            <div class="compat-row">
+              <select id="compatSignA" class="input">
+                <option value="">Seu signo</option>
+                <option value="aries">Áries</option>
+                <option value="touro">Touro</option>
+                <option value="gemeos">Gêmeos</option>
+                <option value="cancer">Câncer</option>
+                <option value="leao">Leão</option>
+                <option value="virgem">Virgem</option>
+                <option value="libra">Libra</option>
+                <option value="escorpiao">Escorpião</option>
+                <option value="sagitario">Sagitário</option>
+                <option value="capricornio">Capricórnio</option>
+                <option value="aquario">Aquário</option>
+                <option value="peixes">Peixes</option>
+              </select>
+              <select id="compatSignB" class="input">
+                <option value="">Outro signo</option>
+                <option value="aries">Áries</option>
+                <option value="touro">Touro</option>
+                <option value="gemeos">Gêmeos</option>
+                <option value="cancer">Câncer</option>
+                <option value="leao">Leão</option>
+                <option value="virgem">Virgem</option>
+                <option value="libra">Libra</option>
+                <option value="escorpiao">Escorpião</option>
+                <option value="sagitario">Sagitário</option>
+                <option value="capricornio">Capricórnio</option>
+                <option value="aquario">Aquário</option>
+                <option value="peixes">Peixes</option>
+              </select>
+              <button class="btn primary" id="compatBtn">Ver</button>
+            </div>
+            <p class="compat-result" id="compatResult">Selecione dois signos para ver a compatibilidade.</p>
           </div>
 
           <p class="about-text muted" style="margin-top:16px;">O horóscopo é apenas para entretenimento e reflexão leve.</p>
@@ -312,6 +366,18 @@
 
             <div class="setting-row">
               <div>
+                <label class="field-label" for="fontSizeSelect">Tamanho do texto</label>
+                <p class="field-hint">Ajuste o tamanho da fonte para melhor leitura.</p>
+              </div>
+              <select id="fontSizeSelect" class="input input-compact">
+                <option value="small">Pequeno</option>
+                <option value="normal">Normal</option>
+                <option value="large">Grande</option>
+              </select>
+            </div>
+
+            <div class="setting-row">
+              <div>
                 <label class="field-label" for="ttsToggle">Voz da Luna (falar respostas)</label>
                 <p class="field-hint">Quando ativado, a Luna lê as respostas em voz alta (quando suportado pelo dispositivo).</p>
               </div>
@@ -319,6 +385,33 @@
                 <input type="checkbox" id="ttsToggle" />
                 <span class="toggle-ui" aria-hidden="true"></span>
               </label>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <label class="field-label" for="reminderEnabledToggle">Lembrete diário</label>
+                <p class="field-hint">Mostra um aviso no app no horário escolhido (quando o app estiver aberto).</p>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" id="reminderEnabledToggle" />
+                <span class="toggle-ui" aria-hidden="true"></span>
+              </label>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <label class="field-label" for="reminderTimeInput">Horário do lembrete</label>
+                <p class="field-hint">Defina o horário do lembrete diário.</p>
+              </div>
+              <input id="reminderTimeInput" class="input input-compact" type="time" value="09:00" />
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <label class="field-label" for="reminderTextInput">Mensagem do lembrete</label>
+                <p class="field-hint">Texto que a Luna vai mostrar no lembrete.</p>
+              </div>
+              <input id="reminderTextInput" class="input input-compact" type="text" placeholder="Ex.: Beber água e revisar tarefas" />
             </div>
 
             <div class="form-actions">
@@ -339,7 +432,7 @@
           <div class="card settings-card">
             <h3 class="card-title">Sobre a Luna</h3>
             <p class="about-text">Luna é uma assistente virtual feita para te acompanhar no dia a dia. Ela conversa, dá conselhos, ajuda a organizar tarefas e anotações, e guarda tudo localmente no seu aparelho.</p>
-            <p class="about-text muted">Versão <span id="appVersionLabel">1.2.0</span> • Funciona offline • Seus dados ficam só com você.</p>
+            <p class="about-text muted">Versão <span id="appVersionLabel">1.3.0</span> • Funciona offline • Seus dados ficam só com você.</p>
             <div class="update-row">
               <button class="btn ghost" id="checkUpdateBtn">Verificar atualizações</button>
               <span class="update-status" id="updateStatus"></span>

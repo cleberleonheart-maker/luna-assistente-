@@ -1237,3 +1237,43 @@ body.light .toast {
 }
 body.light .update-status.ok { color: #2e8b57; }
 body.light .update-link { color: #6c4fd6; }
+
+/* Tools rows */
+.tools-row { margin: 14px 0; display: flex; gap: 10px; align-items: center; }
+.tools-row-split { justify-content: space-between; flex-wrap: wrap; }
+.tools-row-split .input { flex: 1; min-width: 220px; }
+
+/* Pills */
+.horoscope-extras { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: -4px 0 16px; }
+.pill { background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--text-muted); padding: 6px 10px; border-radius: 999px; font-size: 0.78rem; }
+body.light .pill { background: rgba(108,79,214,0.06); }
+
+/* Compatibility */
+.compat-card { margin-top: 18px; }
+.compat-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: center; }
+.compat-result { margin: 14px 0 0; color: var(--text-muted); line-height: 1.7; font-size: 0.92rem; min-height: 1.4em; }
+@media (max-width: 700px) { .compat-row { grid-template-columns: 1fr; } .compat-row .btn { width: 100%; } }
+
+/* Font sizes */
+body.font-small { font-size: 14px; }
+body.font-normal { font-size: 16px; }
+body.font-large { font-size: 18px; }
+
+/* Smoothness / accessibility */
+html { scroll-behavior: smooth; }
+.btn, .nav-item, .category-card, .mood-card, .chip, .input, .task-item, .note-card, .favorite-item {
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms ease, box-shadow 180ms ease, opacity 180ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* Light mode refinements */
+body.light .msg-bubble.assistant-bubble { box-shadow: 0 2px 8px rgba(40,30,70,0.05); }
+body.light .chip:hover { background: rgba(108,79,214,0.08); }
+body.light .brand-icon { box-shadow: 0 6px 16px rgba(124,92,255,0.22); }
+body.light .daily-card { background: rgba(246, 211, 101, 0.16); }
+
+.task-actions { display: flex; gap: 4px; margin-left: auto; }
+.note-actions { display: flex; gap: 4px; }
+.btn.tiny { padding: 6px 8px; font-size: 0.75rem; border-radius: 8px; }

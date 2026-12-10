@@ -1,6 +1,6 @@
 {
-  "version": "1.2.0",
+  "version": "1.3.0",
   "name": "Luna",
-  "releaseNotes": "Adiciona horóscopo do dia e novos conselhos (amor, família, saúde, finanças).",
+  "releaseNotes": "Melhorias gerais: busca/edição em notas e tarefas, limpar concluídas, horóscopo com cor/número/clima e compatibilidade, compartilhamento de conselhos, lembretes diários, tamanho de fonte e chat mais inteligente.",
   "releaseUrl": "https://github.com/cleberleonheart-maker/luna-assistente-/releases/latest"
 }

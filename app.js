@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '1.2.0';
+  const APP_VERSION = '1.3.0';
   const REPO_RELEASES_URL = 'https://github.com/cleberleonheart-maker/luna-assistente-/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/cleberleonheart-maker/luna-assistente-/releases/latest';
 
@@ -62,14 +62,19 @@
       tone: 'amigavel', // amigavel | direta | motivacional
       theme: 'dark',
       tts: false,
-      zodiac: ''
+      zodiac: '',
+      fontSize: 'normal', // small | normal | large
+      reminderEnabled: false,
+      reminderTime: '09:00',
+      reminderText: 'Hora de cuidar de você. Veja suas tarefas e respire um pouco.'
     },
     messages: [],
     notes: [],
     tasks: [],
     moods: [],
     favorites: [],
-    dailyAdvice: { date: '', text: '', category: '' }
+    dailyAdvice: { date: '', text: '', category: '' },
+    reminderLastFired: ''
   });
 
   let state = loadState();
@@ -436,12 +441,6 @@
       return `${support}${advice}\n\nSe quiser, você também pode registrar seu humor na aba "Meu humor".`;
     }
 
-    // Advice request
-    const category = detectCategory(text);
-    if (wantsAdvice(text) || category) {
-      return buildAdviceResponse(category, text);
-    }
-
     // Set name by chat
     const nameMatch = text.match(/(?:meu nome e|me chamo|pode me chamar de|me chame de)\s+(.+)/i);
     if (nameMatch) {
@@ -462,6 +461,19 @@
     // Breathing exercise
     if (n.includes('respirar') || n.includes('respiracao') || n.includes('exercicio de respiracao')) {
       return `Vamos fazer um exercício rápido de respiração:\n\n- Inspire pelo nariz por **4 segundos**\n- Segure o ar por **4 segundos**\n- Solte pela boca por **6 segundos**\n\nRepita por 5 ciclos. Se quiser, eu também posso te dar um conselho sobre ansiedade.`;
+    }
+
+    // Reminder via chat
+    const remMatch = n.match(/lembrar (?:de )?(.+?)\s+(?:as|às)\s+(\d{1,2})(?::|h)?(\d{2})?/);
+    if (remMatch) {
+      const textR = remMatch[1].trim();
+      const hh = String(Math.min(23, parseInt(remMatch[2],10))).padStart(2,'0');
+      const mm = String(Math.min(59, parseInt(remMatch[3] || '0',10))).padStart(2,'0');
+      state.settings.reminderEnabled = true;
+      state.settings.reminderTime = `${hh}:${mm}`;
+      state.settings.reminderText = textR.slice(0,140);
+      saveState();
+      return `Lembrete ativado para ${hh}:${mm}: "${state.settings.reminderText}". (O aviso aparece quando o app estiver aberto.)`;
     }
 
     // Horoscope
@@ -492,13 +504,14 @@
       if (h) {
         state.settings.zodiac = signKey;
         saveState();
-        return `${h.emoji} **Horóscopo de ${h.name} (${h.date})**\n\n"${h.text}"\n\n_Para entretenimento e reflexão leve._`;
+        const extras = getHoroscopeExtras(signKey, new Date());
+        return `${h.emoji} **Horóscopo de ${h.name} (${h.date})**\n\n"${h.text}"\n\nCor: **${extras.color}** • Número: **${extras.number}** • Clima: **${extras.mood}**\n\n_Para entretenimento e reflexão leve._`;
       }
     }
 
     // Quick help
     if (n === 'ajuda' || n === 'comandos' || n.includes('o que voce pode fazer')) {
-      return `Aqui vai o que eu posso fazer:\n\n- **Conselhos**: "me dê um conselho sobre amor/estudos"\n- **Horóscopo**: "horóscopo de áries"\n- **Anotar**: "anotar comprar leite"\n- **Tarefa**: "tarefa estudar 30 minutos"\n- **Salvar conselho**: "salvar esse conselho"\n- **Seu nome**: "meu nome é Ana"\n- **Tom**: "tom direto / amigável / motivacional"\n- **Respiração**: "fazer exercício de respiração"\n- **Hora/data**: "que horas são?" / "que dia é hoje?"\n\nVocê também pode usar as abas para Conselhos, Horóscopo, Anotações, Tarefas, Humor e Configurações.`;
+      return `Aqui vai o que eu posso fazer:\n\n- **Conselhos**: "me dê um conselho de amor" (ou outro tema)\n- **Horóscopo**: "horóscopo de áries" / "meu horóscopo"\n- **Anotar**: "anotar comprar leite"\n- **Tarefa**: "tarefa estudar 30 minutos"\n- **Concluir/remover tarefa**: "concluir tarefa estudar" / "apagar tarefa estudar"\n- **Lembrete**: "lembrar de beber água às 14:00"\n- **Salvar conselho**: "salvar esse conselho"\n- **Seu nome**: "meu nome é Ana"\n- **Tom**: "tom direto / amigável / motivacional"\n- **Respiração**: "fazer exercício de respiração"\n- **Hora/data**: "que horas são?" / "que dia é hoje?"\n\nVocê também pode usar as abas para Conselhos, Horóscopo, Anotações, Tarefas, Humor e Configurações.`;
     }
 
     // Save advice to favorites by chat
@@ -548,12 +561,63 @@
 
     // Default helpful response
     return toneWrap({
-      amigavel: `${namePrefix()}entendi. Posso te ajudar de algumas formas:\n\n- Me peça um **conselho** (ex.: "me dê um conselho sobre ansiedade")\n- Pergunte a **hora** ou a **data**\n- Use as abas de **Anotações** e **Tarefas** para se organizar\n- Registre seu **humor** para receber apoio\n\nO que você gostaria de fazer agora?`,
-      direta: `${namePrefix()}entendi. Posso fazer o seguinte:\n\n- Dar conselhos por tema (motivação, estudos, trabalho etc.)\n- Informar hora e data\n- Guardar anotações e tarefas\n- Registrar seu humor\n\nDiga o que você precisa.`,
-      motivacional: `${namePrefix()}estou aqui com você. Posso te ajudar a:\n\n- Receber um **conselho** para o que está vivendo\n- Organizar suas **tarefas** e **anotações**\n- Cuidar do seu **humor**\n\nQual pequeno passo você quer dar agora?`
+      amigavel: `${namePrefix()}entendi. Posso te ajudar de algumas formas:\n\n- Me peça um **conselho** (ex.: "conselho de amor" ou "conselho sobre ansiedade")\n- Veja seu **horóscopo** (ex.: "horóscopo de peixes")\n- Crie **anotações** e **tarefas** pelo chat\n- Defina um **lembrete** (ex.: "lembrar de beber água às 14:00")\n- Pergunte a **hora** ou a **data**\n\nO que você gostaria de fazer agora?`,
+      direta: `${namePrefix()}posso ajudar com:\n\n- Conselhos por tema (amor, estudos, trabalho etc.)\n- Horóscopo do dia\n- Anotações e tarefas pelo chat\n- Lembretes, hora e data\n\nDiga o que você precisa.`,
+      motivacional: `${namePrefix()}estou aqui com você. Podemos dar um passo agora:\n\n- Um **conselho** para o que você está vivendo\n- Seu **horóscopo do dia**\n- Organizar **tarefas/anotações**\n- Criar um **lembrete** de cuidado\n\nO que você escolhe?`
     });
   }
 
+
+    // Advice request (fallback when user asks for advice generally)
+    const category = detectCategory(text);
+    if (wantsAdvice(text) || category) {
+      return buildAdviceResponse(category, text);
+    }
+
+    // Save advice to favorites by chat
+    if (n.includes('salvar') && n.includes('conselho')) {
+      const last = [...state.messages].reverse().find(m => m.role === 'assistant' && m.text.includes('"'));
+      if (last) {
+        const match = last.text.match(/"([^"]{10,})"/);
+        if (match) {
+          const textFav = match[1];
+          if (!state.favorites.some(f => f.text === textFav)) {
+            state.favorites.unshift({ id: uid(), text: textFav, category: detectCategory(last.text) || 'vida', time: nowISO() });
+            saveState();
+          }
+          return `Pronto, salvei esse conselho nos seus favoritos. Você pode ver na aba "Conselhos".`;
+        }
+      }
+      return `Não encontrei um conselho recente para salvar. Peça um conselho primeiro e depois diga "salvar conselho".`;
+    }
+
+    // Create note by chat: "anotar ..." / "anote ..."
+    if (n.startsWith('anotar ') || n.startsWith('anote ') || n.startsWith('lembrete ') || n.startsWith('nota ')) {
+      const content = extractAfter(text, ['anotar', 'anote', 'lembrete', 'nota']);
+      if (content) {
+        state.notes.unshift({ id: uid(), text: content, time: nowISO() });
+        saveState();
+        renderNotes();
+        return `Anotado! Salvei na aba "Anotações": "${content}"`;
+      }
+    }
+    if (n.includes('anotar') || n.includes('anotacao') || n.includes('lembrete')) {
+      return `Posso anotar para você. Escreva assim: *"anotar comprar leite"* — ou use a aba "Anotações".`;
+    }
+
+    // Create task by chat: "tarefa ..." / "adicionar tarefa ..."
+    if (n.startsWith('tarefa ') || n.startsWith('adicionar tarefa ') || n.startsWith('nova tarefa ')) {
+      const content = extractAfter(text, ['adicionar tarefa', 'nova tarefa', 'tarefa']);
+      if (content) {
+        state.tasks.unshift({ id: uid(), text: content, done: false, time: nowISO() });
+        saveState();
+        renderTasks();
+        return `Tarefa adicionada: "${content}". Você pode marcar como concluída na aba "Tarefas".`;
+      }
+    }
+    if (n.includes('tarefa') || n.includes('to do') || n.includes('afazer') || n.includes('a fazer')) {
+      return `Posso criar uma tarefa. Escreva assim: *"tarefa estudar 30 minutos"* — ou use a aba "Tarefas".`;
+    }
   // ---------- DOM refs ----------
   const sidebar = $('#sidebar');
   const overlay = $('#overlay');
@@ -577,17 +641,21 @@
   const adviceMeta = $('#adviceMeta');
   const randomAdviceBtn = $('#randomAdviceBtn');
   const copyAdviceBtn = $('#copyAdviceBtn');
+  const shareAdviceBtn = $('#shareAdviceBtn');
   const adviceCategoryBtns = $$('.category-card[data-category]');
   const favoritesList = $('#favoritesList');
 
   const noteInput = $('#noteInput');
   const addNoteBtn = $('#addNoteBtn');
   const notesList = $('#notesList');
+  const noteSearchInput = $('#noteSearchInput');
 
   const taskInput = $('#taskInput');
   const addTaskBtn = $('#addTaskBtn');
   const tasksList = $('#tasksList');
   const tasksSummary = $('#tasksSummary');
+  const taskSearchInput = $('#taskSearchInput');
+  const clearDoneTasksBtn = $('#clearDoneTasksBtn');
 
   const moodCards = $$('.mood-card[data-mood]');
   const moodResponseText = $('#moodResponseText');
@@ -595,9 +663,14 @@
 
   const horoscopeDisplay = $('#horoscopeDisplay');
   const horoscopeMeta = $('#horoscopeMeta');
+  const horoscopeExtras = $('#horoscopeExtras');
   const horoscopeTodayBtn = $('#horoscopeTodayBtn');
   const copyHoroscopeBtn = $('#copyHoroscopeBtn');
   const zodiacCards = $$('.zodiac-card[data-sign]');
+  const compatSignA = $('#compatSignA');
+  const compatSignB = $('#compatSignB');
+  const compatBtn = $('#compatBtn');
+  const compatResult = $('#compatResult');
 
   const userNameInput = $('#userNameInput');
   const toneSelect = $('#toneSelect');
@@ -644,6 +717,12 @@
     document.body.classList.toggle('light', theme === 'light');
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', theme === 'light' ? '#f6f4fb' : '#6c4fd6');
+  }
+
+  function applyFontSize() {
+    const size = state.settings.fontSize || 'normal';
+    document.body.classList.remove('font-small', 'font-normal', 'font-large');
+    document.body.classList.add(`font-${size}`);
   }
 
   function openSidebar() {
@@ -942,17 +1021,29 @@
     };
   }
 
+  function getHoroscopeExtras(sign, date = new Date()) {
+    const colors = ['Violeta','Azul','Verde','Rosa','Amarelo','Dourado','Branco','Laranja','Vermelho','Prata','Turquesa','Lilás'];
+    const moods = ['Calmo','Focado','Inspirado','Confiante','Sensível','Corajoso','Leve','Determinado'];
+    const seed = date.getFullYear()*10000 + (date.getMonth()+1)*100 + date.getDate() + sign.length*13;
+    const color = colors[seed % colors.length];
+    const number = (seed % 9) + 1;
+    const mood = moods[(seed + 3) % moods.length];
+    return { color, number, mood };
+  }
+
   function renderHoroscope(sign) {
     const chosen = sign || state.settings.zodiac || '';
     if (chosen) state.settings.zodiac = chosen;
     saveState();
 
-    const zodiacCards = $$('.zodiac-card[data-sign]');
-    zodiacCards.forEach(c => c.classList.toggle('active', c.dataset.sign === chosen));
+    const zodiacCardsEls = $$('.zodiac-card[data-sign]');
+    zodiacCardsEls.forEach(c => c.classList.toggle('active', c.dataset.sign === chosen));
 
     if (!chosen) {
       $('#horoscopeDisplay').textContent = 'Selecione seu signo para ver o horóscopo de hoje.';
       $('#horoscopeMeta').textContent = 'Signo: — • Data: —';
+      const ex = $('#horoscopeExtras');
+      if (ex) ex.innerHTML = '<span class="pill">Cor: —</span><span class="pill">Número: —</span><span class="pill">Clima: —</span>';
       return;
     }
 
@@ -960,18 +1051,49 @@
     if (!h) return;
     $('#horoscopeDisplay').textContent = `"${h.text}"`;
     $('#horoscopeMeta').textContent = `${h.emoji} ${h.name} • ${h.date}`;
+    const extras = getHoroscopeExtras(chosen, new Date());
+    const ex = $('#horoscopeExtras');
+    if (ex) ex.innerHTML = `<span class="pill">Cor: ${escapeHtml(extras.color)}</span><span class="pill">Número: ${extras.number}</span><span class="pill">Clima: ${escapeHtml(extras.mood)}</span>`;
+    if (compatSignA && !compatSignA.value) compatSignA.value = chosen;
   }
 
   function copyHoroscope() {
     const chosen = state.settings.zodiac;
     const h = chosen ? getDailyHoroscope(chosen, new Date()) : null;
     if (!h) { showToast('Selecione um signo primeiro.'); return; }
-    const text = `${h.emoji} ${h.name} (${h.date}) - "${h.text}" — Luna`;
+    const extras = getHoroscopeExtras(chosen, new Date());
+    const text = `${h.emoji} ${h.name} (${h.date}) - "${h.text}" Cor: ${extras.color}. Número: ${extras.number}. Clima: ${extras.mood}. — Luna`;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(() => showToast('Horóscopo copiado!')).catch(() => fallbackCopy(text));
     } else {
       fallbackCopy(text);
     }
+  }
+
+  function calcCompatibility(a, b) {
+    const elems = { aries:'fogo', leao:'fogo', sagitario:'fogo', touro:'terra', virgem:'terra', capricornio:'terra', gemeos:'ar', libra:'ar', aquario:'ar', cancer:'agua', escorpiao:'agua', peixes:'agua' };
+    const ea = elems[a], eb = elems[b];
+    const names = (k) => (ZODIAC[k] ? ZODIAC[k].name : k);
+    if (!ea || !eb) return { score: 0, text: 'Selecione dois signos válidos.' };
+    if (a === b) return { score: 88, text: `${names(a)} com ${names(b)}: vocês se entendem bem, mas cuidado para repetir os mesmos erros. Com diálogo, a combinação flui.` };
+    const pair = [ea, eb].sort().join('-');
+    const base = { 'ar-fogo': 78, 'agua-agua': 82, 'agua-terra': 85, 'ar-ar': 76, 'fogo-fogo': 80, 'terra-terra': 84, 'agua-fogo': 60, 'ar-terra': 62, 'fogo-terra': 65, 'agua-ar': 68 };
+    let score = base[pair] || 70;
+    const seed = (a.length*31 + b.length*17 + new Date().getDate()) % 7;
+    score = Math.min(98, score + seed);
+    let tip = '';
+    if (score >= 82) tip = 'Combinação forte hoje: aproveitem para conversar e criar planos juntos.';
+    else if (score >= 70) tip = 'Boa conexão, mas exige paciência e escuta de ambos os lados.';
+    else tip = 'Diferenças podem aparecer, mas com respeito e combinados claros dá para dar certo.';
+    return { score, text: `${names(a)} + ${names(b)}: ${score}% de sintonia hoje. ${tip}` };
+  }
+
+  function showCompatibility() {
+    const a = compatSignA ? compatSignA.value : '';
+    const b = compatSignB ? compatSignB.value : '';
+    if (!a || !b) { showToast('Escolha os dois signos.'); return; }
+    const r = calcCompatibility(a,b);
+    if (compatResult) compatResult.textContent = r.text;
   }
 
   // ---------- Advice view ----------
@@ -993,6 +1115,21 @@
     } else {
       fallbackCopy(text);
     }
+  }
+
+  async function shareCurrentAdvice() {
+    const text = currentAdvice.text ? `"${currentAdvice.text}" — Luna` : '';
+    if (!text) { showToast('Nenhum conselho para compartilhar.'); return; }
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Conselho da Luna', text });
+        showToast('Conselho compartilhado!');
+        return;
+      } catch (e) {
+        // user cancelled or share failed; fall back to copy
+      }
+    }
+    copyCurrentAdvice();
   }
 
   function fallbackCopy(text) {
@@ -1069,11 +1206,13 @@
   // ---------- Notes ----------
   function renderNotes() {
     notesList.innerHTML = '';
-    if (!state.notes.length) {
-      notesList.innerHTML = '<p class="empty-state">Nenhuma anotação ainda. Escreva algo acima para guardar.</p>';
+    const q = normalize(noteSearchInput ? noteSearchInput.value : '');
+    const list = state.notes.filter(n => !q || normalize(n.text).includes(q));
+    if (!list.length) {
+      notesList.innerHTML = `<p class="empty-state">${state.notes.length ? 'Nenhuma anotação encontrada para essa busca.' : 'Nenhuma anotação ainda. Escreva algo acima para guardar.'}</p>`;
       return;
     }
-    state.notes.forEach(note => {
+    list.forEach(note => {
       const card = document.createElement('div');
       card.className = 'note-card';
       card.innerHTML = `
@@ -1081,15 +1220,29 @@
         <div class="note-footer">
           <span class="note-date">${formatDateTime(note.time)}</span>
           <div class="note-actions">
-            <button class="small-icon-btn" data-action="copy" data-id="${note.id}" title="Copiar" aria-label="Copiar anotação">
+            <button class="small-icon-btn" data-action="edit" title="Editar" aria-label="Editar anotação">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+            </button>
+            <button class="small-icon-btn" data-action="copy" title="Copiar" aria-label="Copiar anotação">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
             </button>
-            <button class="small-icon-btn danger" data-action="delete" data-id="${note.id}" title="Excluir" aria-label="Excluir anotação">
+            <button class="small-icon-btn danger" data-action="delete" title="Excluir" aria-label="Excluir anotação">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M8 6V4h8v2M7 6l1 13h8l1-13"/></svg>
             </button>
           </div>
         </div>
       `;
+      card.querySelector('[data-action="edit"]').addEventListener('click', () => {
+        const next = prompt('Editar anotação:', note.text);
+        if (next === null) return;
+        const trimmed = next.trim();
+        if (!trimmed) { showToast('A anotação não pode ficar vazia.'); return; }
+        note.text = trimmed;
+        note.time = nowISO();
+        saveState();
+        renderNotes();
+        showToast('Anotação atualizada.');
+      });
       card.querySelector('[data-action="copy"]').addEventListener('click', () => {
         const text = note.text;
         if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1126,25 +1279,43 @@
     const done = state.tasks.filter(t => t.done).length;
     tasksSummary.textContent = total ? `${done} de ${total} tarefa(s) concluída(s)` : '';
 
-    if (!total) {
-      tasksList.innerHTML = '<p class="empty-state">Nenhuma tarefa ainda. Adicione algo que você quer fazer.</p>';
+    const q = normalize(taskSearchInput ? taskSearchInput.value : '');
+    const list = state.tasks.filter(t => !q || normalize(t.text).includes(q));
+
+    if (!list.length) {
+      tasksList.innerHTML = `<p class="empty-state">${state.tasks.length ? 'Nenhuma tarefa encontrada para essa busca.' : 'Nenhuma tarefa ainda. Adicione algo que você quer fazer.'}</p>`;
       return;
     }
 
-    state.tasks.forEach(task => {
+    list.forEach(task => {
       const item = document.createElement('div');
       item.className = `task-item ${task.done ? 'done' : ''}`;
       item.innerHTML = `
         <input class="task-check" type="checkbox" ${task.done ? 'checked' : ''} aria-label="Marcar tarefa">
         <span class="task-text">${escapeHtml(task.text)}</span>
-        <button class="task-delete" aria-label="Excluir tarefa" title="Excluir">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6 6 18"/></svg>
-        </button>
+        <div class="task-actions">
+          <button class="small-icon-btn" data-action="edit" title="Editar" aria-label="Editar tarefa">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+          </button>
+          <button class="task-delete" aria-label="Excluir tarefa" title="Excluir">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
       `;
       item.querySelector('.task-check').addEventListener('change', (e) => {
         task.done = e.target.checked;
         saveState();
         renderTasks();
+      });
+      item.querySelector('[data-action="edit"]').addEventListener('click', () => {
+        const next = prompt('Editar tarefa:', task.text);
+        if (next === null) return;
+        const trimmed = next.trim();
+        if (!trimmed) { showToast('A tarefa não pode ficar vazia.'); return; }
+        task.text = trimmed;
+        saveState();
+        renderTasks();
+        showToast('Tarefa atualizada.');
       });
       item.querySelector('.task-delete').addEventListener('click', () => {
         state.tasks = state.tasks.filter(t => t.id !== task.id);
@@ -1153,6 +1324,16 @@
       });
       tasksList.appendChild(item);
     });
+  }
+
+  function clearDoneTasks() {
+    const doneCount = state.tasks.filter(t => t.done).length;
+    if (!doneCount) { showToast('Não há tarefas concluídas para limpar.'); return; }
+    if (!confirm(`Remover ${doneCount} tarefa(s) concluída(s)?`)) return;
+    state.tasks = state.tasks.filter(t => !t.done);
+    saveState();
+    renderTasks();
+    showToast('Tarefas concluídas removidas.');
   }
 
   function addTask() {
@@ -1236,18 +1417,35 @@
     userNameInput.value = state.settings.userName || '';
     toneSelect.value = state.settings.tone || 'amigavel';
     themeSelect.value = state.settings.theme || 'dark';
+    const fontSizeSelect = document.getElementById('fontSizeSelect');
+    if (fontSizeSelect) fontSizeSelect.value = state.settings.fontSize || 'normal';
     const ttsToggle = document.getElementById('ttsToggle');
     if (ttsToggle) ttsToggle.checked = !!state.settings.tts;
+    const reminderEnabledToggle = document.getElementById('reminderEnabledToggle');
+    const reminderTimeInput = document.getElementById('reminderTimeInput');
+    const reminderTextInput = document.getElementById('reminderTextInput');
+    if (reminderEnabledToggle) reminderEnabledToggle.checked = !!state.settings.reminderEnabled;
+    if (reminderTimeInput) reminderTimeInput.value = state.settings.reminderTime || '09:00';
+    if (reminderTextInput) reminderTextInput.value = state.settings.reminderText || '';
   }
 
   function saveSettings() {
     state.settings.userName = userNameInput.value.trim().slice(0, 40);
     state.settings.tone = toneSelect.value;
     state.settings.theme = themeSelect.value;
+    const fontSizeSelect = document.getElementById('fontSizeSelect');
+    if (fontSizeSelect) state.settings.fontSize = fontSizeSelect.value;
     const ttsToggle = document.getElementById('ttsToggle');
     if (ttsToggle) state.settings.tts = ttsToggle.checked;
+    const reminderEnabledToggle = document.getElementById('reminderEnabledToggle');
+    const reminderTimeInput = document.getElementById('reminderTimeInput');
+    const reminderTextInput = document.getElementById('reminderTextInput');
+    if (reminderEnabledToggle) state.settings.reminderEnabled = reminderEnabledToggle.checked;
+    if (reminderTimeInput) state.settings.reminderTime = reminderTimeInput.value || '09:00';
+    if (reminderTextInput) state.settings.reminderText = reminderTextInput.value.trim().slice(0, 140) || 'Hora de cuidar de você. Veja suas tarefas e respire um pouco.';
     saveState();
     applyTheme();
+    applyFontSize();
     setGreeting();
     showToast('Configurações salvas.');
   }
@@ -1499,6 +1697,7 @@
     // Advice
     randomAdviceBtn.addEventListener('click', () => showAdvice(null));
     copyAdviceBtn.addEventListener('click', copyCurrentAdvice);
+    if (shareAdviceBtn) shareAdviceBtn.addEventListener('click', shareCurrentAdvice);
     adviceCategoryBtns.forEach(btn => {
       btn.addEventListener('click', () => showAdvice(btn.dataset.category));
     });
@@ -1511,6 +1710,7 @@
         addNote();
       }
     });
+    if (noteSearchInput) noteSearchInput.addEventListener('input', renderNotes);
 
     // Tasks
     addTaskBtn.addEventListener('click', addTask);
@@ -1520,6 +1720,8 @@
         addTask();
       }
     });
+    if (taskSearchInput) taskSearchInput.addEventListener('input', renderTasks);
+    if (clearDoneTasksBtn) clearDoneTasksBtn.addEventListener('click', clearDoneTasks);
 
     // Mood
     moodCards.forEach(card => {
@@ -1538,6 +1740,7 @@
       showToast('Horóscopo do dia atualizado.');
     });
     if (copyHoroscopeBtn) copyHoroscopeBtn.addEventListener('click', copyHoroscope);
+    if (compatBtn) compatBtn.addEventListener('click', showCompatibility);
 
     // Settings
     saveSettingsBtn.addEventListener('click', saveSettings);
@@ -1571,8 +1774,33 @@
   }
 
   // ---------- Init ----------
+  function checkReminder() {
+    try {
+      if (!state.settings.reminderEnabled) return;
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2,'0');
+      const mm = String(now.getMinutes()).padStart(2,'0');
+      const current = `${hh}:${mm}`;
+      const target = state.settings.reminderTime || '09:00';
+      if (current !== target) return;
+      const key = dayKey(now);
+      if (state.reminderLastFired === key) return;
+      state.reminderLastFired = key;
+      saveState();
+      const msg = state.settings.reminderText || 'Hora de cuidar de você.';
+      showToast(msg);
+      // also drop a friendly message in chat if chat is empty-ish? no: just toast
+    } catch (e) { /* ignore */ }
+  }
+
+  function startReminderLoop() {
+    checkReminder();
+    setInterval(checkReminder, 30000);
+  }
+
   function init() {
     applyTheme();
+    applyFontSize();
     setGreeting();
     loadSettingsForm();
     renderDailyAdvice();
@@ -1587,8 +1815,10 @@
     setupVoice();
     registerServiceWorker();
     if (appVersionLabel) appVersionLabel.textContent = APP_VERSION;
+    renderHoroscope(state.settings.zodiac);
     // Check updates quietly on startup
     setTimeout(() => { checkForUpdates(false); }, 1200);
+    startReminderLoop();
   }
 
   if (document.readyState === 'loading') {
