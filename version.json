@@ -1,6 +1,6 @@
 {
-  "version": "1.3.8",
+  "version": "1.4.0",
   "name": "Luna",
-  "releaseNotes": "Ajuste no avatar da Luna: brincos de lua cheia em tamanho médio.",
+  "releaseNotes": "Grandes melhorias: tarefas com prioridade/prazo/filtros, notas com fixar/tags/cores, chat mais inteligente (limpar conversa, listar tarefas/notas, lembretes por linguagem natural), múltiplos lembretes com notificação, gráfico de humor 7 dias, onboarding e opções de personalização/instalação.",
   "releaseUrl": "https://github.com/cleberleonheart-maker/luna-assistente-/releases/latest"
 }

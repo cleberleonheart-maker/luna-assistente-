@@ -86,6 +86,7 @@
           <h1 class="topbar-title" id="viewTitle">Conversa</h1>
           <p class="topbar-sub" id="greetingText">Olá!</p>
         </div>
+        <button class="btn ghost small install-btn" id="installAppBtn" style="display:none">Instalar app</button>
         <div class="topbar-avatar" id="topbarAvatar" aria-hidden="true">
           <img src="avatar-luna.svg" alt="" class="avatar-img" />
         </div>
@@ -110,7 +111,7 @@
           <div class="composer">
             <div class="composer-inner">
               <button class="icon-btn composer-action" id="clearChatBtn" title="Limpar conversa" aria-label="Limpar conversa">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M8 6V4h8v2M7 6l1 13h8l1-13"/></svg>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M8 6V4h8v2M7 6l1 13h8l1-13"/><path d="M10 11v6M14 11v6"/></svg>
               </button>
               <button class="icon-btn composer-action" id="micBtn" title="Falar por voz" aria-label="Falar por voz">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v4M8 23h8"/></svg>
@@ -120,7 +121,7 @@
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
               </button>
             </div>
-            <p class="composer-hint">Dica: peça "me dê um conselho sobre..." ou use o microfone para falar.</p>
+            <p class="composer-hint">Dica: tente "mostrar minhas tarefas", "lembrar amanhã às 8h" ou peça um conselho.</p>
           </div>
         </div>
       </section>
@@ -178,14 +179,38 @@
 
           <div class="card form-card">
             <label class="field-label" for="noteInput">Nova anotação</label>
-            <textarea id="noteInput" class="input" rows="3" placeholder="Escreva algo que você quer lembrar..."></textarea>
+            <textarea id="noteInput" class="input" rows="3" placeholder="Escreva algo que você quer lembrar... (use #tags se quiser)"></textarea>
+            <div class="note-form-grid">
+              <div>
+                <label class="field-label small" for="noteColorSelect">Cor</label>
+                <select id="noteColorSelect" class="input">
+                  <option value="default">Padrão</option>
+                  <option value="purple">Roxo</option>
+                  <option value="blue">Azul</option>
+                  <option value="green">Verde</option>
+                  <option value="yellow">Amarelo</option>
+                  <option value="pink">Rosa</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label small" for="noteTagsInput">Tags (separadas por vírgula)</label>
+                <input id="noteTagsInput" class="input" type="text" placeholder="ex.: estudo, importante" />
+              </div>
+            </div>
             <div class="form-actions">
               <button class="btn primary" id="addNoteBtn">Salvar anotação</button>
             </div>
           </div>
 
-          <div class="tools-row">
+          <div class="tools-row tools-row-split">
             <input id="noteSearchInput" class="input" type="text" placeholder="Buscar anotações..." />
+            <div class="row-actions">
+              <select id="noteFilterSelect" class="input input-compact">
+                <option value="all">Todas</option>
+                <option value="pinned">Fixadas</option>
+              </select>
+              <input id="noteTagFilterInput" class="input input-compact" type="text" placeholder="Filtrar por tag" />
+            </div>
           </div>
 
           <div class="notes-list" id="notesList"></div>
@@ -206,11 +231,43 @@
               <input id="taskInput" class="input" type="text" placeholder="Ex.: Estudar 30 minutos" />
               <button class="btn primary" id="addTaskBtn">Adicionar</button>
             </div>
+            <div class="task-form-grid">
+              <div>
+                <label class="field-label small" for="taskPrioritySelect">Prioridade</label>
+                <select id="taskPrioritySelect" class="input">
+                  <option value="media">Média</option>
+                  <option value="alta">Alta</option>
+                  <option value="baixa">Baixa</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label small" for="taskDueInput">Prazo (opcional)</label>
+                <input id="taskDueInput" class="input" type="date" />
+              </div>
+            </div>
           </div>
 
           <div class="tools-row tools-row-split">
             <input id="taskSearchInput" class="input" type="text" placeholder="Buscar tarefas..." />
-            <button class="btn ghost" id="clearDoneTasksBtn">Limpar concluídas</button>
+            <div class="row-actions">
+              <select id="taskStatusFilter" class="input input-compact">
+                <option value="all">Todas</option>
+                <option value="pending">Pendentes</option>
+                <option value="done">Concluídas</option>
+              </select>
+              <select id="taskPriorityFilter" class="input input-compact">
+                <option value="all">Todas prioridades</option>
+                <option value="alta">Alta</option>
+                <option value="media">Média</option>
+                <option value="baixa">Baixa</option>
+              </select>
+              <select id="taskSortSelect" class="input input-compact">
+                <option value="created">Mais recentes</option>
+                <option value="due">Prazo</option>
+                <option value="priority">Prioridade</option>
+              </select>
+              <button class="btn ghost" id="clearDoneTasksBtn">Limpar concluídas</button>
+            </div>
           </div>
 
           <div class="tasks-summary" id="tasksSummary"></div>
@@ -237,6 +294,12 @@
 
           <div class="card mood-response" id="moodResponse">
             <p class="mood-response-text" id="moodResponseText">Selecione um humor para receber uma mensagem da Luna.</p>
+          </div>
+
+          <h3 class="section-title">Últimos 7 dias</h3>
+          <div class="card mood-chart-card">
+            <div id="moodChart" class="mood-chart"></div>
+            <p class="field-hint" id="moodChartSummary" style="margin-top:10px;"></p>
           </div>
 
           <h3 class="section-title">Histórico recente</h3>
@@ -380,6 +443,19 @@
 
             <div class="setting-row">
               <div>
+                <label class="field-label" for="accentSelect">Cor de destaque</label>
+                <p class="field-hint">Personalize a cor principal da Luna.</p>
+              </div>
+              <select id="accentSelect" class="input input-compact">
+                <option value="roxo">Roxo (padrão)</option>
+                <option value="azul">Azul</option>
+                <option value="verde">Verde</option>
+                <option value="rosa">Rosa</option>
+              </select>
+            </div>
+
+            <div class="setting-row">
+              <div>
                 <label class="field-label" for="ttsToggle">Voz da Luna (falar respostas)</label>
                 <p class="field-hint">Quando ativado, a Luna lê as respostas em voz alta (quando suportado pelo dispositivo).</p>
               </div>
@@ -391,33 +467,37 @@
 
             <div class="setting-row">
               <div>
-                <label class="field-label" for="reminderEnabledToggle">Lembrete diário</label>
-                <p class="field-hint">Mostra um aviso no app no horário escolhido (quando o app estiver aberto).</p>
+                <label class="field-label" for="notifToggle">Notificações do navegador</label>
+                <p class="field-hint">Permite avisos de lembrete quando o navegador permitir (além do aviso no app).</p>
               </div>
               <label class="toggle">
-                <input type="checkbox" id="reminderEnabledToggle" />
+                <input type="checkbox" id="notifToggle" />
                 <span class="toggle-ui" aria-hidden="true"></span>
               </label>
             </div>
 
-            <div class="setting-row">
-              <div>
-                <label class="field-label" for="reminderTimeInput">Horário do lembrete</label>
-                <p class="field-hint">Defina o horário do lembrete diário.</p>
+            <div class="reminders-block">
+              <div class="reminders-head">
+                <div>
+                  <label class="field-label">Lembretes</label>
+                  <p class="field-hint">Crie vários lembretes e ative/desative individualmente. Os avisos aparecem quando o app estiver aberto (ou por notificação do navegador, se permitida).</p>
+                </div>
+                <button class="btn ghost small" id="addReminderBtn" type="button">+ Lembrete</button>
               </div>
-              <input id="reminderTimeInput" class="input input-compact" type="time" value="09:00" />
-            </div>
-
-            <div class="setting-row">
-              <div>
-                <label class="field-label" for="reminderTextInput">Mensagem do lembrete</label>
-                <p class="field-hint">Texto que a Luna vai mostrar no lembrete.</p>
-              </div>
-              <input id="reminderTextInput" class="input input-compact" type="text" placeholder="Ex.: Beber água e revisar tarefas" />
+              <div id="remindersList" class="reminders-list"></div>
             </div>
 
             <div class="form-actions">
               <button class="btn primary" id="saveSettingsBtn">Salvar configurações</button>
+            </div>
+          </div>
+
+          <div class="card settings-card">
+            <h3 class="card-title">Personalização e app</h3>
+            <p class="about-text">Defina seu nome e signo para a Luna personalizar suas respostas. Você também pode instalar o app quando disponível.</p>
+            <div class="form-actions">
+              <button class="btn ghost" id="openOnboardingBtn" type="button">Editar perfil inicial</button>
+              <button class="btn ghost" id="installAppBtnSettings" type="button" style="display:none">Instalar app</button>
             </div>
           </div>
 
@@ -434,7 +514,7 @@
           <div class="card settings-card">
             <h3 class="card-title">Sobre a Luna</h3>
             <p class="about-text">Luna é uma assistente virtual feita para te acompanhar no dia a dia. Ela conversa, dá conselhos, ajuda a organizar tarefas e anotações, e guarda tudo localmente no seu aparelho.</p>
-            <p class="about-text muted">Versão <span id="appVersionLabel">1.3.8</span> • Funciona offline • Seus dados ficam só com você.</p>
+            <p class="about-text muted">Versão <span id="appVersionLabel">1.4.0</span> • Funciona offline • Seus dados ficam só com você.</p>
             <div class="update-row">
               <button class="btn ghost" id="checkUpdateBtn">Verificar atualizações</button>
               <span class="update-status" id="updateStatus"></span>
@@ -446,6 +526,36 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <div class="modal-overlay" id="onboardingModal" style="display:none">
+    <div class="modal-card">
+      <div class="modal-icon">🌙</div>
+      <h2>Bem-vindo(a) à Luna</h2>
+      <p class="modal-sub">Vamos personalizar sua experiência rapidinho.</p>
+      <label class="field-label" for="onboardingName">Seu nome</label>
+      <input id="onboardingName" class="input" type="text" placeholder="Como quer ser chamado(a)?" />
+      <label class="field-label" for="onboardingSign" style="margin-top:10px;">Seu signo (opcional)</label>
+      <select id="onboardingSign" class="input">
+        <option value="">Prefiro não informar</option>
+        <option value="aries">Áries</option>
+        <option value="touro">Touro</option>
+        <option value="gemeos">Gêmeos</option>
+        <option value="cancer">Câncer</option>
+        <option value="leao">Leão</option>
+        <option value="virgem">Virgem</option>
+        <option value="libra">Libra</option>
+        <option value="escorpiao">Escorpião</option>
+        <option value="sagitario">Sagitário</option>
+        <option value="capricornio">Capricórnio</option>
+        <option value="aquario">Aquário</option>
+        <option value="peixes">Peixes</option>
+      </select>
+      <div class="form-actions" style="margin-top:16px;">
+        <button class="btn primary" id="onboardingSaveBtn">Começar</button>
+        <button class="btn ghost" id="onboardingSkipBtn">Pular</button>
+      </div>
+    </div>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
