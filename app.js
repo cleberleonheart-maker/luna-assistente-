@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '1.1.1';
+  const APP_VERSION = '1.1.2';
   const REPO_RELEASES_URL = 'https://github.com/cleberleonheart-maker/luna-assistente-/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/cleberleonheart-maker/luna-assistente-/releases/latest';
 
@@ -178,6 +178,40 @@
       "Organização não é rigidez. Um bom sistema é aquele que você consegue manter.",
       "Guarde cada coisa em um lugar definido. Isso economiza tempo e energia.",
       "Se estiver perdido, comece pelo básico: o que é mais importante e o que é mais urgente?"
+    ],
+    amor: [
+      "Amor saudável começa com respeito. Observe como a pessoa te trata no dia a dia, não só nas palavras.",
+      "Não tenha medo de demonstrar carinho, mas também não se esqueça de cuidar de você.",
+      "Se existe dúvida constante, converse com sinceridade. O diálogo claro evita sofrimentos desnecessários.",
+      "Você não precisa aceitar menos do que merece para não ficar sozinho(a). Companhia boa soma, não diminui.",
+      "O amor próprio é a base: quando você se valoriza, escolhe relações melhores.",
+      "Ciúme em excesso desgasta. Confiança e combinados claros fortalecem a relação.",
+      "Um término dói, mas também pode ser um recomeço. Dê tempo ao seu coração para curar.",
+      "Gestos pequenos de cuidado mantêm o amor vivo: ouvir, apoiar e agradecer fazem diferença."
+    ],
+    familia: [
+      "Família nem sempre concorda em tudo, mas respeito e escuta podem evitar feridas desnecessárias.",
+      "Se algo te incomoda, tente falar com calma e no momento certo, focando no que você sente.",
+      "Valorize os momentos simples juntos. Pequenas memórias constroem laços fortes.",
+      "Colocar limites também é uma forma de cuidado, inclusive com quem amamos.",
+      "Perdoar pode aliviar, mas não significa aceitar desrespeito. Proteja sua paz.",
+      "Quando possível, demonstre carinho com atitudes: uma ligação, uma mensagem, um abraço."
+    ],
+    saude: [
+      "Cuide do básico todos os dias: água, sono e alimentação equilibrada fazem muita diferença.",
+      "Movimente o corpo um pouco por dia. Caminhar já é um ótimo começo.",
+      "Ouça os sinais do seu corpo. Descanso também é parte da saúde.",
+      "Pequenos hábitos consistentes valem mais do que mudanças radicais que não duram.",
+      "Sua saúde mental importa tanto quanto a física. Permita-se pedir ajuda quando precisar.",
+      "Se algo persistir ou preocupar, procure um profissional de saúde. Cuidar cedo é melhor."
+    ],
+    financas: [
+      "Anote seus gastos. Saber para onde o dinheiro vai é o primeiro passo para ter controle.",
+      "Antes de comprar por impulso, espere um pouco e pergunte: eu realmente preciso disso agora?",
+      "Se puder, guarde um pouco todo mês, mesmo que seja pouco. Constância faz diferença.",
+      "Evite dívidas que não cabem no seu orçamento. Paz financeira vale mais que status.",
+      "Defina uma meta simples: economizar para algo específico ajuda a manter o foco.",
+      "Separe o que é necessidade do que é desejo. Isso ajuda a fazer escolhas melhores."
     ]
   };
 
@@ -189,7 +223,11 @@
     trabalho: 'Trabalho',
     vida: 'Vida',
     autoestima: 'Autoestima',
-    organizacao: 'Organização'
+    organizacao: 'Organização',
+    amor: 'Amor',
+    familia: 'Família',
+    saude: 'Saúde',
+    financas: 'Finanças'
   };
 
   const GENERAL_TIPS = [
@@ -242,11 +280,15 @@
   function detectCategory(text) {
     const n = normalize(text);
     const map = [
+      { cat: 'amor', keys: ['amor', 'paixao', 'crush', 'ficante', 'ex namorado', 'ex namorada', 'romance', 'coracao partido', 'apaixonado', 'apaixonada'] },
       { cat: 'ansiedade', keys: ['ansiedade', 'ansioso', 'ansiosa', 'nervoso', 'nervosa', 'preocupado', 'preocupada', 'medo', 'panico', 'estresse', 'estressado', 'estressada', 'angustia'] },
       { cat: 'motivacao', keys: ['motivacao', 'motivar', 'desmotivado', 'desmotivada', 'desanimado', 'desanimada', 'preguica', 'forca', 'nao consigo', 'desistir'] },
-      { cat: 'relacionamentos', keys: ['relacionamento', 'namoro', 'namorado', 'namorada', 'amigo', 'amiga', 'familia', 'briga', 'termino', 'conversa dificil', 'ciume', 'casamento'] },
+      { cat: 'relacionamentos', keys: ['relacionamento', 'namoro', 'namorado', 'namorada', 'amigo', 'amiga', 'briga', 'termino', 'conversa dificil', 'ciume', 'casamento'] },
+      { cat: 'familia', keys: ['familia', 'pai', 'mae', 'irmao', 'irma', 'filho', 'filha', 'pais', 'parentes'] },
       { cat: 'estudos', keys: ['estudo', 'estudar', 'prova', 'escola', 'faculdade', 'enem', 'vestibular', 'materia', 'nota', 'concurso', 'aprender'] },
-      { cat: 'trabalho', keys: ['trabalho', 'emprego', 'chefe', 'colega', 'carreira', 'entrevista', 'dinheiro', 'salario', 'produtividade', 'projeto'] },
+      { cat: 'trabalho', keys: ['trabalho', 'emprego', 'chefe', 'colega', 'carreira', 'entrevista', 'produtividade', 'projeto'] },
+      { cat: 'financas', keys: ['dinheiro', 'financeiro', 'financas', 'divida', 'gasto', 'gastos', 'economizar', 'poupar', 'salario', 'contas'] },
+      { cat: 'saude', keys: ['saude', 'doente', 'dor', 'sono', 'dormir', 'exercicio', 'alimentacao', 'cansaco fisico'] },
       { cat: 'autoestima', keys: ['autoestima', 'inseguro', 'insegura', 'feio', 'feia', 'nao gosto de mim', 'confianca', 'me comparar', 'comparacao'] },
       { cat: 'organizacao', keys: ['organizacao', 'organizar', 'rotina', 'planejar', 'planejamento', 'tempo', 'procrastinacao', 'procrastinar', 'bagunca', 'foco'] },
       { cat: 'vida', keys: ['vida', 'futuro', 'decisao', 'escolha', 'proposito', 'sentido', 'cansado', 'cansada', 'triste', 'sozinho', 'sozinha'] }

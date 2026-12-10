@@ -1,6 +1,6 @@
 {
-  "version": "1.1.1",
+  "version": "1.1.2",
   "name": "Luna",
-  "releaseNotes": "Adiciona verificador de atualizações, melhorias no chat por voz e backup de dados.",
+  "releaseNotes": "Adiciona conselhos de amor e novas categorias (família, saúde, finanças).",
   "releaseUrl": "https://github.com/cleberleonheart-maker/luna-assistente-/releases/latest"
 }
