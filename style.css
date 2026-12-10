@@ -1277,3 +1277,11 @@ body.light .daily-card { background: rgba(246, 211, 101, 0.16); }
 .task-actions { display: flex; gap: 4px; margin-left: auto; }
 .note-actions { display: flex; gap: 4px; }
 .btn.tiny { padding: 6px 8px; font-size: 0.75rem; border-radius: 8px; }
+
+/* Avatar */
+.brand-avatar-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar-img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; }
+.topbar-avatar { overflow: hidden; padding: 0; background: transparent; }
+.brand-icon { overflow: hidden; padding: 0; }
+.msg-avatar { overflow: hidden; }
+.message.bot .msg-avatar { padding: 0; background: transparent; }

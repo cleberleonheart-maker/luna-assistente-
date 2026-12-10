@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '1.3.0';
+  const APP_VERSION = '1.3.1';
   const REPO_RELEASES_URL = 'https://github.com/cleberleonheart-maker/luna-assistente-/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/cleberleonheart-maker/luna-assistente-/releases/latest';
 
@@ -709,7 +709,10 @@
     else g = 'Boa noite';
     const name = getUserName();
     greetingText.textContent = name ? `${g}, ${name}!` : `${g}! Como posso ajudar?`;
-    topbarAvatar.textContent = name ? name.charAt(0).toUpperCase() : 'L';
+    // Keep Luna avatar image in topbar
+    if (topbarAvatar && !topbarAvatar.querySelector('img')) {
+      topbarAvatar.innerHTML = '<img src="avatar-luna.svg" alt="Luna" class="avatar-img" />';
+    }
   }
 
   function applyTheme() {
@@ -816,7 +819,11 @@
     wrap.className = `message ${role === 'user' ? 'user' : 'bot'}`;
     const avatar = document.createElement('div');
     avatar.className = 'msg-avatar';
-    avatar.textContent = role === 'user' ? (getUserName() ? getUserName().charAt(0).toUpperCase() : 'V') : 'L';
+    if (role === 'user') {
+      avatar.textContent = getUserName() ? getUserName().charAt(0).toUpperCase() : 'V';
+    } else {
+      avatar.innerHTML = '<img src="avatar-luna.svg" alt="Luna" class="avatar-img" />';
+    }
 
     const bubble = document.createElement('div');
     bubble.className = 'msg-bubble';
@@ -840,7 +847,7 @@
     wrap.id = 'typingIndicator';
     const avatar = document.createElement('div');
     avatar.className = 'msg-avatar';
-    avatar.textContent = 'L';
+    avatar.innerHTML = '<img src="avatar-luna.svg" alt="Luna" class="avatar-img" />';
     const bubble = document.createElement('div');
     bubble.className = 'msg-bubble';
     bubble.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>';

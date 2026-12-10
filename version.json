@@ -1,6 +1,6 @@
 {
-  "version": "1.3.0",
+  "version": "1.3.1",
   "name": "Luna",
-  "releaseNotes": "Melhorias gerais: busca/edição em notas e tarefas, limpar concluídas, horóscopo com cor/número/clima e compatibilidade, compartilhamento de conselhos, lembretes diários, tamanho de fonte e chat mais inteligente.",
+  "releaseNotes": "Adiciona avatar da Luna no app (topo e chat) e melhorias visuais.",
   "releaseUrl": "https://github.com/cleberleonheart-maker/luna-assistente-/releases/latest"
 }

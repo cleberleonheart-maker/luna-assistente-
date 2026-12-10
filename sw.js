@@ -1,5 +1,5 @@
 /* Luna - Service Worker para funcionamento offline */
-const CACHE_NAME = 'luna-v6';
+const CACHE_NAME = 'luna-v7';
 const ASSETS = [
   './',
   './index.html',
@@ -8,7 +8,8 @@ const ASSETS = [
   './manifest.json',
   './version.json',
   './icon-192.png',
-  './icon-512.png'
+  './icon-512.png',
+  './avatar-luna.svg'
 ];
 
 self.addEventListener('install', (event) => {
