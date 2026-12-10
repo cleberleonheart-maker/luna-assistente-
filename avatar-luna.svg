@@ -1,39 +1,83 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Avatar da Luna">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#7c5cff"/>
-      <stop offset="100%" stop-color="#b08cff"/>
+      <stop offset="100%" stop-color="#a98bff"/>
     </linearGradient>
-    <linearGradient id="hair" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#3a2a63"/>
+    <linearGradient id="hair" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#3b2a66"/>
       <stop offset="100%" stop-color="#241744"/>
     </linearGradient>
-    <radialGradient id="cheek" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#ffb3c7" stop-opacity="0.9"/>
-      <stop offset="100%" stop-color="#ffb3c7" stop-opacity="0"/>
+    <radialGradient id="cheekL" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffb7c9" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#ffb7c9" stop-opacity="0"/>
     </radialGradient>
+    <radialGradient id="cheekR" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffb7c9" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#ffb7c9" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft" x="-5%" y="-5%" width="110%" height="120%">
+      <feDropShadow dx="0" dy="1.2" stdDeviation="1.2" flood-color="#2a1a4a" flood-opacity="0.18"/>
+    </filter>
   </defs>
+
+  <!-- background -->
   <rect width="128" height="128" rx="36" fill="url(#bg)"/>
-  <circle cx="98" cy="30" r="12" fill="#f6d365"/>
-  <circle cx="104" cy="26" r="10" fill="#9a7dff"/>
-  <g fill="#fff7c8" opacity="0.9">
-    <circle cx="24" cy="24" r="2"/><circle cx="36" cy="42" r="1.5"/><circle cx="18" cy="52" r="1.2"/>
+  <circle cx="98" cy="28" r="13" fill="#f6d365"/>
+  <circle cx="104" cy="23" r="11" fill="#a98bff"/>
+  <g fill="#fff6bf" opacity="0.95">
+    <circle cx="22" cy="24" r="2.2"/><circle cx="38" cy="40" r="1.6"/><circle cx="18" cy="52" r="1.3"/><circle cx="108" cy="56" r="1.5"/>
+    <path d="M28 68l1.2 2.4 2.6.3-2 1.8.6 2.6-2.4-1.4-2.4 1.4.6-2.6-2-1.8 2.6-.3z" fill="#ffeaa0"/>
   </g>
-  <g transform="translate(0,6)">
-    <path d="M34 74c0-26 13-44 30-44s30 18 30 44" fill="url(#hair)"/>
-    <path d="M40 78c0-19 10-34 24-34s24 15 24 34v10c0 14-10 26-24 26S40 102 40 88V78z" fill="#f4d7c8"/>
-    <path d="M39 67c6-14 15-22 25-22s19 8 25 22c-5-6-14-11-25-11S44 61 39 67z" fill="url(#hair)"/>
-    <path d="M43 74c3 5 2 10 0 15" fill="none" stroke="#d8b9aa" stroke-width="2" stroke-linecap="round"/>
-    <path d="M85 74c-3 5-2 10 0 15" fill="none" stroke="#d8b9aa" stroke-width="2" stroke-linecap="round"/>
-    <ellipse cx="53" cy="84" rx="4.2" ry="4.8" fill="#3b2f58"/>
-    <ellipse cx="75" cy="84" rx="4.2" ry="4.8" fill="#3b2f58"/>
-    <circle cx="54.5" cy="82.5" r="1.4" fill="#ffffff"/>
-    <circle cx="76.5" cy="82.5" r="1.4" fill="#ffffff"/>
-    <path d="M47 76c3-3 9-3 12 0" fill="none" stroke="#5a476f" stroke-width="2" stroke-linecap="round"/>
-    <path d="M69 76c3-3 9-3 12 0" fill="none" stroke="#5a476f" stroke-width="2" stroke-linecap="round"/>
-    <path d="M64 84c-2 4-2 7 0 10" fill="none" stroke="#d2ad9b" stroke-width="2" stroke-linecap="round"/>
-    <path d="M58 99c4 3 8 3 12 0" fill="none" stroke="#b0707e" stroke-width="2.4" stroke-linecap="round"/>
-    <ellipse cx="50" cy="93" rx="6" ry="3.5" fill="url(#cheek)"/>
-    <ellipse cx="78" cy="93" rx="6" ry="3.5" fill="url(#cheek)"/>
+
+  <!-- shoulders -->
+  <g transform="translate(0,8)">
+    <path d="M28 112c2-16 16-24 36-24s34 8 36 24" fill="#5e46b8"/>
+    <path d="M52 88l12 10 12-10" fill="none" stroke="#d9d0ff" stroke-width="2" stroke-linecap="round"/>
+
+    <!-- hair back -->
+    <path d="M31 78c0-30 14-50 33-50s33 20 33 50c0 10-2 18-6 24-5-4-10-6-10-14 0-12 3-20-2-30-4 4-9 6-15 6s-11-2-15-6c-5 10-2 18-2 30 0 8-5 10-10 14-4-6-6-14-6-24z" fill="url(#hair)"/>
+
+    <!-- neck -->
+    <path d="M56 84h16v14c0 4-3 7-8 7s-8-3-8-7V84z" fill="#efcfbf"/>
+
+    <!-- face -->
+    <g filter="url(#soft)">
+      <path d="M40 74c0-20 10-36 24-36s24 16 24 36v12c0 16-10 28-24 28S40 102 40 86V74z" fill="#f6dccd"/>
+    </g>
+
+    <!-- bangs/hair front -->
+    <path d="M39 69c4-16 13-26 25-26s21 10 25 26c-3-2-7-3-10-2-2-5-7-9-15-9s-13 4-15 9c-3-1-7 0-10 2z" fill="url(#hair)"/>
+    <path d="M43 74c2 6 1 12-1 18" fill="none" stroke="#d7b8a8" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/>
+    <path d="M85 74c-2 6-1 12 1 18" fill="none" stroke="#d7b8a8" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/>
+
+    <!-- eyebrows -->
+    <path d="M47 75c3.5-3.5 9.5-3.5 13 0" fill="none" stroke="#5a4668" stroke-width="2.1" stroke-linecap="round"/>
+    <path d="M68 75c3.5-3.5 9.5-3.5 13 0" fill="none" stroke="#5a4668" stroke-width="2.1" stroke-linecap="round"/>
+
+    <!-- eyes -->
+    <g>
+      <ellipse cx="53.5" cy="84.5" rx="4.6" ry="5.2" fill="#3a2f5a"/>
+      <ellipse cx="74.5" cy="84.5" rx="4.6" ry="5.2" fill="#3a2f5a"/>
+      <circle cx="55.2" cy="82.6" r="1.6" fill="#fff"/>
+      <circle cx="76.2" cy="82.6" r="1.6" fill="#fff"/>
+      <circle cx="52.2" cy="86.5" r="0.8" fill="#ffffff" opacity="0.8"/>
+      <circle cx="73.2" cy="86.5" r="0.8" fill="#ffffff" opacity="0.8"/>
+    </g>
+
+    <!-- nose & mouth -->
+    <path d="M64 83c-1.8 4-1.8 7.2 0 10" fill="none" stroke="#d2ab99" stroke-width="2" stroke-linecap="round"/>
+    <path d="M57.5 99c4.2 3.6 8.8 3.6 13 0" fill="none" stroke="#b86f83" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M60 99.2c2.5 1.6 5.5 1.6 8 0" fill="none" stroke="#e6a3b3" stroke-width="1.5" stroke-linecap="round" opacity="0.9"/>
+
+    <!-- cheeks -->
+    <ellipse cx="49.5" cy="93.5" rx="5.5" ry="3.5" fill="url(#cheekL)"/>
+    <ellipse cx="78.5" cy="93.5" rx="5.5" ry="3.5" fill="url(#cheekR)"/>
+
+    <!-- little moon hairpin -->
+    <g transform="translate(86,52) rotate(10)">
+      <circle cx="0" cy="0" r="5.2" fill="#f6d365"/>
+      <circle cx="2.2" cy="-1.4" r="4.5" fill="#3b2a66"/>
+    </g>
   </g>
 </svg>
