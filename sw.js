@@ -1,5 +1,5 @@
 /* Luna - Service Worker para funcionamento offline */
-const CACHE_NAME = 'luna-v9';
+const CACHE_NAME = 'luna-v10';
 const ASSETS = [
   './',
   './index.html',
