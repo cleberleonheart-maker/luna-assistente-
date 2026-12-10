@@ -967,6 +967,16 @@ body.light .message.user .msg-avatar {
   font-size: 0.76rem;
 }
 
+/* Horoscope */
+.zodiac-date {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-top: -4px;
+}
+.horoscope-hero .advice-quote {
+  min-height: 72px;
+}
+
 /* ========== Settings ========== */
 .settings-card {
   margin-bottom: 18px;

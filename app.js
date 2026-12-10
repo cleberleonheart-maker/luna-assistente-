@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '1.1.2';
+  const APP_VERSION = '1.2.0';
   const REPO_RELEASES_URL = 'https://github.com/cleberleonheart-maker/luna-assistente-/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/cleberleonheart-maker/luna-assistente-/releases/latest';
 
@@ -61,7 +61,8 @@
       userName: '',
       tone: 'amigavel', // amigavel | direta | motivacional
       theme: 'dark',
-      tts: false
+      tts: false,
+      zodiac: ''
     },
     messages: [],
     notes: [],
@@ -463,9 +464,41 @@
       return `Vamos fazer um exercício rápido de respiração:\n\n- Inspire pelo nariz por **4 segundos**\n- Segure o ar por **4 segundos**\n- Solte pela boca por **6 segundos**\n\nRepita por 5 ciclos. Se quiser, eu também posso te dar um conselho sobre ansiedade.`;
     }
 
+    // Horoscope
+    if (n.includes('horoscopo') || n.includes('signo')) {
+      const signMap = [
+        ['aries', ['aries', 'ariano', 'ariana']],
+        ['touro', ['touro', 'taurino', 'taurina']],
+        ['gemeos', ['gemeos', 'geminiano', 'geminiana']],
+        ['cancer', ['cancer', 'canceriano', 'canceriana']],
+        ['leao', ['leao', 'leonino', 'leonina']],
+        ['virgem', ['virgem', 'virginiano', 'virginiana']],
+        ['libra', ['libra', 'libriano', 'libriana']],
+        ['escorpiao', ['escorpiao', 'escorpiano', 'escorpiana']],
+        ['sagitario', ['sagitario', 'sagitariano', 'sagitariana']],
+        ['capricornio', ['capricornio', 'capricorniano', 'capricorniana']],
+        ['aquario', ['aquario', 'aquariano', 'aquariana']],
+        ['peixes', ['peixes', 'pisciano', 'pisciana']]
+      ];
+      let found = null;
+      for (const [key, keys] of signMap) {
+        if (keys.some(k => n.includes(k))) { found = key; break; }
+      }
+      const signKey = found || state.settings.zodiac;
+      if (!signKey) {
+        return `Posso te mostrar o horóscopo do dia. Qual é o seu signo? (Ex.: "horóscopo de áries")`;
+      }
+      const h = getDailyHoroscope(signKey, new Date());
+      if (h) {
+        state.settings.zodiac = signKey;
+        saveState();
+        return `${h.emoji} **Horóscopo de ${h.name} (${h.date})**\n\n"${h.text}"\n\n_Para entretenimento e reflexão leve._`;
+      }
+    }
+
     // Quick help
     if (n === 'ajuda' || n === 'comandos' || n.includes('o que voce pode fazer')) {
-      return `Aqui vai o que eu posso fazer:\n\n- **Conselhos**: "me dê um conselho sobre estudos"\n- **Anotar**: "anotar comprar leite"\n- **Tarefa**: "tarefa estudar 30 minutos"\n- **Salvar conselho**: "salvar esse conselho"\n- **Seu nome**: "meu nome é Ana"\n- **Tom**: "tom direto / amigável / motivacional"\n- **Respiração**: "fazer exercício de respiração"\n- **Hora/data**: "que horas são?" / "que dia é hoje?"\n\nVocê também pode usar as abas para Anotações, Tarefas, Humor e Configurações.`;
+      return `Aqui vai o que eu posso fazer:\n\n- **Conselhos**: "me dê um conselho sobre amor/estudos"\n- **Horóscopo**: "horóscopo de áries"\n- **Anotar**: "anotar comprar leite"\n- **Tarefa**: "tarefa estudar 30 minutos"\n- **Salvar conselho**: "salvar esse conselho"\n- **Seu nome**: "meu nome é Ana"\n- **Tom**: "tom direto / amigável / motivacional"\n- **Respiração**: "fazer exercício de respiração"\n- **Hora/data**: "que horas são?" / "que dia é hoje?"\n\nVocê também pode usar as abas para Conselhos, Horóscopo, Anotações, Tarefas, Humor e Configurações.`;
     }
 
     // Save advice to favorites by chat
@@ -560,6 +593,12 @@
   const moodResponseText = $('#moodResponseText');
   const moodHistory = $('#moodHistory');
 
+  const horoscopeDisplay = $('#horoscopeDisplay');
+  const horoscopeMeta = $('#horoscopeMeta');
+  const horoscopeTodayBtn = $('#horoscopeTodayBtn');
+  const copyHoroscopeBtn = $('#copyHoroscopeBtn');
+  const zodiacCards = $$('.zodiac-card[data-sign]');
+
   const userNameInput = $('#userNameInput');
   const toneSelect = $('#toneSelect');
   const themeSelect = $('#themeSelect');
@@ -623,6 +662,7 @@
     notes: 'Anotações',
     tasks: 'Tarefas',
     mood: 'Meu humor',
+    horoscope: 'Horóscopo',
     settings: 'Configurações'
   };
 
@@ -636,6 +676,7 @@
     if (viewName === 'tasks') renderTasks();
     if (viewName === 'mood') renderMoodHistory();
     if (viewName === 'advice') renderFavorites();
+    if (viewName === 'horoscope') renderHoroscope(state.settings.zodiac);
     if (viewName === 'settings') loadSettingsForm();
   }
 
@@ -804,6 +845,133 @@
     saveState();
     renderMessages();
     showToast('Conversa limpa.');
+  }
+
+  // ---------- Horoscope ----------
+  const ZODIAC = {
+    aries: { name: 'Áries', emoji: '♈' },
+    touro: { name: 'Touro', emoji: '♉' },
+    gemeos: { name: 'Gêmeos', emoji: '♊' },
+    cancer: { name: 'Câncer', emoji: '♋' },
+    leao: { name: 'Leão', emoji: '♌' },
+    virgem: { name: 'Virgem', emoji: '♍' },
+    libra: { name: 'Libra', emoji: '♎' },
+    escorpiao: { name: 'Escorpião', emoji: '♏' },
+    sagitario: { name: 'Sagitário', emoji: '♐' },
+    capricornio: { name: 'Capricórnio', emoji: '♑' },
+    aquario: { name: 'Aquário', emoji: '♒' },
+    peixes: { name: 'Peixes', emoji: '♓' }
+  };
+
+  const HOROSCOPE_MESSAGES = {
+    aries: [
+      "Hoje sua energia está forte. Use essa coragem para começar algo que você vem adiando, mas sem agir por impulso.",
+      "Um desafio pode surgir, e você terá disposição para resolver. Conte até dez antes de responder no calor do momento.",
+      "Bom dia para tomar iniciativa. Só lembre de ouvir os outros para evitar atritos desnecessários."
+    ],
+    touro: [
+      "A estabilidade que você busca vem com paciência. Um passo firme hoje vale mais que pressa.",
+      "Dia favorável para cuidar do que te traz conforto e segurança. Evite teimosia em conversas importantes.",
+      "Seu foco e constância trazem resultados. Valorize também os pequenos prazeres do dia."
+    ],
+    gemeos: [
+      "Sua comunicação está em destaque. Uma boa conversa pode abrir portas e esclarecer mal-entendidos.",
+      "A curiosidade te ajuda a aprender algo novo hoje. Só cuidado para não começar mil coisas e terminar nenhuma.",
+      "Dia leve para trocar ideias e fazer contatos. Escolha bem onde colocar sua atenção."
+    ],
+    cancer: [
+      "A sensibilidade está alta e pode ser um guia. Cuide do seu coração, mas não se feche para quem quer bem.",
+      "Bom momento para fortalecer laços com pessoas próximas. Um gesto de carinho fará diferença.",
+      "Ouça suas emoções com gentileza. Colocar limites também é uma forma de se proteger."
+    ],
+    leao: [
+      "Seu brilho natural aparece hoje. Confie em si, mas lembre que dividir espaço também é sinal de força.",
+      "Dia bom para se destacar e mostrar seu talento. Elogie alguém — isso volta em boa energia.",
+      "A autoconfiança te favorece. Use-a para liderar com generosidade, não com orgulho."
+    ],
+    virgem: [
+      "A organização será sua aliada. Arrumar pendências pequenas vai trazer alívio mental.",
+      "Seu olhar atento percebe detalhes importantes hoje. Só não cobre perfeição de você nem dos outros.",
+      "Dia produtivo para planejar e cuidar da rotina. Reserve um tempo para descansar a mente."
+    ],
+    libra: [
+      "Buscar equilíbrio será essencial hoje. Decisões ficam mais fáceis quando você escuta o que realmente quer.",
+      "Boas conversas podem trazer harmonia. Evite dizer sim só para agradar.",
+      "Seu senso de justiça ajuda a resolver situações delicadas. Cuide também das suas próprias necessidades."
+    ],
+    escorpiao: [
+      "Sua intuição está afiada. Confie no que você percebe, mas evite tirar conclusões sem conversar.",
+      "Dia de transformação interna. Soltar o que pesa abre espaço para o novo.",
+      "Intensidade pode ser força quando bem direcionada. Escolha batalhas que realmente valem a pena."
+    ],
+    sagitario: [
+      "Vontade de explorar e aprender marca o dia. Um novo ponto de vista pode renovar seu ânimo.",
+      "O otimismo te ajuda, mas mantenha os pés no chão nas promessas que fizer.",
+      "Bom dia para expandir horizontes. Uma conversa sincera pode trazer inspiração."
+    ],
+    capricornio: [
+      "Disciplina e foco trazem progresso hoje. Valorize cada avanço, mesmo os pequenos.",
+      "Responsabilidades pedem atenção, mas não carregue tudo sozinho. Pedir ajuda é sabedoria.",
+      "Dia bom para planejar o futuro com realismo. Lembre de cuidar também do seu descanso."
+    ],
+    aquario: [
+      "Ideias diferentes podem surgir e trazer soluções criativas. Compartilhe, mas seja claro.",
+      "Seu jeito original é um ponto forte hoje. Conecte-se com pessoas que te inspiram.",
+      "Dia favorável para inovar na rotina. Só não se desligue do que precisa de atenção prática."
+    ],
+    peixes: [
+      "A imaginação e a sensibilidade estão em alta. Use isso para criar, mas mantenha um pé na realidade.",
+      "Um momento de silêncio pode te trazer a resposta que você procura. Confie na sua intuição.",
+      "Dia bom para cuidar da espiritualidade e das emoções. Proteja sua energia de ambientes pesados."
+    ]
+  };
+
+  function getDailyHoroscope(sign, date = new Date()) {
+    const info = ZODIAC[sign];
+    if (!info) return null;
+    const msgs = HOROSCOPE_MESSAGES[sign] || [];
+    // deterministic message per sign per day
+    const seed = date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate();
+    const idx = (seed + sign.length * 7) % msgs.length;
+    return {
+      sign,
+      name: info.name,
+      emoji: info.emoji,
+      text: msgs[idx],
+      date: formatDateLong(date)
+    };
+  }
+
+  function renderHoroscope(sign) {
+    const chosen = sign || state.settings.zodiac || '';
+    if (chosen) state.settings.zodiac = chosen;
+    saveState();
+
+    const zodiacCards = $$('.zodiac-card[data-sign]');
+    zodiacCards.forEach(c => c.classList.toggle('active', c.dataset.sign === chosen));
+
+    if (!chosen) {
+      $('#horoscopeDisplay').textContent = 'Selecione seu signo para ver o horóscopo de hoje.';
+      $('#horoscopeMeta').textContent = 'Signo: — • Data: —';
+      return;
+    }
+
+    const h = getDailyHoroscope(chosen, new Date());
+    if (!h) return;
+    $('#horoscopeDisplay').textContent = `"${h.text}"`;
+    $('#horoscopeMeta').textContent = `${h.emoji} ${h.name} • ${h.date}`;
+  }
+
+  function copyHoroscope() {
+    const chosen = state.settings.zodiac;
+    const h = chosen ? getDailyHoroscope(chosen, new Date()) : null;
+    if (!h) { showToast('Selecione um signo primeiro.'); return; }
+    const text = `${h.emoji} ${h.name} (${h.date}) - "${h.text}" — Luna`;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => showToast('Horóscopo copiado!')).catch(() => fallbackCopy(text));
+    } else {
+      fallbackCopy(text);
+    }
   }
 
   // ---------- Advice view ----------
@@ -1359,6 +1527,17 @@
         handleMoodSelect(card.dataset.mood, card.dataset.label, card.dataset.emoji);
       });
     });
+
+    // Horoscope
+    zodiacCards.forEach(card => {
+      card.addEventListener('click', () => renderHoroscope(card.dataset.sign));
+    });
+    if (horoscopeTodayBtn) horoscopeTodayBtn.addEventListener('click', () => {
+      if (!state.settings.zodiac) { showToast('Selecione um signo primeiro.'); return; }
+      renderHoroscope(state.settings.zodiac);
+      showToast('Horóscopo do dia atualizado.');
+    });
+    if (copyHoroscopeBtn) copyHoroscopeBtn.addEventListener('click', copyHoroscope);
 
     // Settings
     saveSettingsBtn.addEventListener('click', saveSettings);
