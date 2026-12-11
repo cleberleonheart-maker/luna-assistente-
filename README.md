@@ -1,15 +1,37 @@
 # Luna — Assistente Virtual
 
-Assistente virtual completa (em português) com conversa, conselhos, anotações, tarefas e registro de humor. Funciona offline e guarda os dados localmente no aparelho (localStorage).
+Assistente virtual completa (em português) com conversa, conselhos, anotações, tarefas, lembretes, humor e horóscopo. Funciona offline e guarda todos os dados localmente no aparelho (localStorage) — nada é enviado para servidores.
 
 ## Recursos
-- **Conversa**: chat com a Luna, que responde perguntas e dá orientações.
-- **Conselhos**: conselhos por tema (motivação, ansiedade, estudos, trabalho, relacionamentos, autoestima, organização, vida) + favoritos.
-- **Anotações**: salve ideias e lembretes.
-- **Tarefas**: lista de afazeres com conclusão.
-- **Meu humor**: registre como se sente e receba uma mensagem de apoio.
-- **Configurações**: nome, tom da assistente (amigável/direta/motivacional) e tema claro/escuro.
-- **PWA**: instalável e funciona offline (service worker).
+- **Conversa**: chat com a Luna, que responde perguntas, dá orientações e entende comandos em linguagem natural.
+- **Conselhos**: conselhos por 12 temas (amor, ansiedade, motivação, relacionamentos, família, estudos, trabalho, finanças, saúde, vida, autoestima e organização) + favoritos, cópia e compartilhamento.
+- **Anotações**: fixar, tags (`#tag`), cores, busca, filtro por tag e por fixadas, editar, copiar e excluir.
+- **Tarefas**: prioridade (alta/média/baixa), prazo, busca, filtros (status e prioridade), ordenação (recentes, prazo, prioridade) e limpeza das concluídas.
+- **Lembretes**: vários lembretes com horário/data, ativação individual e aviso na tela (e notificação do navegador, se você permitir).
+- **Meu humor**: registro do dia, mensagem de apoio, gráfico dos últimos 7 dias e histórico recente.
+- **Horóscopo**: mensagem do dia por signo, cor/número/clima do dia e compatibilidade entre dois signos.
+- **Personalização**: nome, tom da assistente (amigável/direta/motivacional), tema claro/escuro, tamanho do texto, cor de destaque e voz (TTS).
+- **Onboarding**: primeiro uso com nome e signo, editável depois em Configurações.
+- **Seus dados**: exportar/importar backup em JSON, verificar atualizações e apagar tudo.
+- **PWA**: instalável, funciona offline (service worker) e com avatar próprio em SVG.
+
+## Comandos do chat
+| Comando | Exemplo |
+| --- | --- |
+| Conselho | "me dê um conselho sobre amor" |
+| Anotar | "anotar comprar leite #casa" |
+| Tarefa | "tarefa pagar conta amanhã alta prioridade" |
+| Lembrete | "lembrar amanhã às 8h de beber água" |
+| Listar | "mostrar minhas tarefas" / "mostrar minhas anotações" |
+| Concluir/remover | "concluir tarefa pagar" / "apagar tarefa pagar" |
+| Salvar conselho | "salvar esse conselho" |
+| Horóscopo | "horóscopo de áries" / "meu horóscopo" |
+| Seu nome / tom | "meu nome é Ana" / "tom direto" |
+| Respiração | "fazer exercício de respiração" |
+| Conversa | "limpar conversa" |
+| Hora/data | "que horas são?" / "que dia é hoje?" |
+
+Digite **"ajuda"** no chat para ver a lista atualizada.
 
 ## Como executar localmente
 Dentro da pasta do projeto:
@@ -20,6 +42,8 @@ python3 -m http.server 8765
 
 Depois abra no navegador: `http://localhost:8765`
 
+> Abrir o `index.html` direto pelo `file://` funciona, mas o service worker (offline) e a instalação do app exigem um servidor HTTP.
+
 ## Como instalar no celular (sem APK)
 1. Hospede a pasta em um servidor com **HTTPS** (ex.: GitHub Pages, Netlify, Vercel).
 2. Abra o link no Chrome do Android.
@@ -27,7 +51,7 @@ Depois abra no navegador: `http://localhost:8765`
 4. A Luna será instalada como um app (PWA), com ícone e funcionamento offline.
 
 ## Como gerar um APK (Android)
-Este ambiente não possui Android SDK/Node/Gradle instalado, então o APK não foi compilado aqui. Você pode gerar o APK de forma simples a partir deste projeto:
+Este ambiente não possui Android SDK/Node/Gradle instalado, então o APK não é compilado aqui. Você pode gerar o APK a partir deste projeto:
 
 ### Opção A — PWABuilder (mais fácil, sem programar)
 1. Hospede esta pasta em uma URL com HTTPS (ex.: GitHub Pages).
@@ -51,4 +75,9 @@ Requer Node.js e Android Studio/SDK. Envolve embrulhar os arquivos web em um pro
 - `app.js` — lógica da assistente
 - `manifest.json` — manifesto PWA
 - `sw.js` — service worker (offline)
-- `icon-192.png` / `icon-512.png` — ícones
+- `version.json` — versão publicada e notas de release
+- `avatar-luna.svg` — avatar da Luna
+- `icon-192.png` / `icon-512.png` — ícones do app
+
+## Privacidade
+Todos os dados (conversas, anotações, tarefas, humor, favoritos, lembretes) ficam no `localStorage` do navegador. A única requisição externa é a verificação de atualizações no GitHub (e as fontes do Google, se a internet estiver disponível).

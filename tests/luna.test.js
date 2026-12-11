@@ -1,0 +1,253 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const { JSDOM, VirtualConsole } = require('jsdom');
+
+const ROOT = path.join(__dirname, '..');
+const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const appjs = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function createApp(seed) {
+  const virtualConsole = new VirtualConsole();
+  virtualConsole.on('jsdomError', () => {});
+  const dom = new JSDOM(html, {
+    url: 'http://localhost/',
+    runScripts: 'outside-only',
+    pretendToBeVisual: true,
+    virtualConsole
+  });
+  const { window } = dom;
+  window.fetch = () => Promise.reject(new Error('offline'));
+  window.Element.prototype.scrollTo = function() {};
+  window.confirm = () => true;
+  window.prompt = () => null;
+  window.addEventListener('error', () => {});
+  if (seed) window.localStorage.setItem('luna_assistente_v1', JSON.stringify(seed));
+  window.eval(appjs);
+  return window;
+}
+
+const getState = (w) => JSON.parse(w.localStorage.getItem('luna_assistente_v1') || '{}');
+
+async function ask(w, text) {
+  const input = w.document.querySelector('#chatInput');
+  const delay = 450 + Math.min(text.length * 8, 900);
+  input.value = text;
+  w.document.querySelector('#sendBtn').click();
+  await sleep(delay + 200);
+  const bubbles = w.document.querySelectorAll('#chatMessages .message.bot .msg-bubble');
+  const last = bubbles[bubbles.length - 1];
+  return last ? last.textContent : '';
+}
+
+async function ready(t, seed) {
+  const w = createApp(seed);
+  if (t && typeof t.after === 'function') t.after(() => w.close());
+  await sleep(300);
+  const skip = w.document.querySelector('#onboardingSkipBtn');
+  if (skip) skip.click();
+  await sleep(50);
+  return w;
+}
+
+test('comandos do chat criam anotações e tarefas', async (t) => {
+  const w = await ready(t);
+  let r = await ask(w, 'anotar comprar leite');
+  assert.match(r, /Anotado/);
+  assert.ok(getState(w).notes.some((n) => n.text.includes('comprar leite')));
+
+  r = await ask(w, 'anote comprar pão');
+  assert.ok(getState(w).notes.some((n) => n.text.includes('comprar pão')));
+
+  r = await ask(w, 'tarefa estudar 30 minutos');
+  assert.ok(getState(w).tasks.some((t) => t.text.includes('estudar 30 minutos')));
+  assert.doesNotMatch(r, /conselho sobre estudos/);
+
+  r = await ask(w, 'tarefa pagar conta amanhã alta prioridade');
+  const task = getState(w).tasks.find((t) => t.text.includes('pagar conta'));
+  assert.ok(task);
+  assert.equal(task.priority, 'alta');
+  assert.match(task.due, /^\d{4}-\d{2}-\d{2}$/);
+});
+
+test('comandos de lembrete, listagem e ajuda funcionam', async (t) => {
+  const w = await ready(t);
+  let r = await ask(w, 'lembrar amanhã às 8h de beber água');
+  assert.match(r, /Lembrete criado/);
+  assert.equal(getState(w).reminders.length, 1);
+
+  r = await ask(w, 'tarefa revisar anotações');
+  assert.match(r, /Tarefa adicionada/);
+
+  r = await ask(w, 'mostrar minhas tarefas');
+  assert.match(r, /tarefa\(s\) pendente\(s\)/);
+
+  r = await ask(w, 'ajuda');
+  assert.match(r, /Aqui vai o que eu posso fazer/);
+
+  r = await ask(w, 'limpar conversa');
+  assert.match(r, /Limpei a conversa/);
+});
+
+test('nome com acento e salvamento de conselho em favoritos', async (t) => {
+  const w = await ready(t);
+  let r = await ask(w, 'meu nome é Ana');
+  assert.match(r, /Prazer, Ana/);
+  assert.equal(getState(w).settings.userName, 'Ana');
+
+  await ask(w, 'me dê um conselho sobre amor');
+  r = await ask(w, 'salvar esse conselho');
+  assert.match(r, /salvei esse conselho/);
+  assert.equal(getState(w).favorites.length, 1);
+  assert.equal(getState(w).favorites[0].category, 'amor');
+});
+
+test('detecção de humor respeita negação', async (t) => {
+  const w = await ready(t);
+  let r = await ask(w, 'não estou bem');
+  assert.doesNotMatch(r, /Que bom saber/);
+  r = await ask(w, 'não estou triste');
+  assert.doesNotMatch(r, /sinto muito que você esteja/);
+  r = await ask(w, 'estou bem');
+  assert.match(r, /Que bom saber/);
+  r = await ask(w, 'estou triste');
+  assert.match(r, /sinto muito que você esteja/);
+});
+
+test('conselho aleatório mostra tema compatível com o texto', async (t) => {
+  const w = await ready(t);
+  const src = appjs.match(/const ADVICE = (\{[\s\S]*?\n  \});/);
+  const ADVICE = eval('(' + src[1] + ')');
+  const labels = eval('(' + appjs.match(/const CATEGORY_LABELS = (\{[\s\S]*?\n  \});/)[1] + ')');
+  const doc = w.document;
+  for (let i = 0; i < 100; i++) {
+    doc.querySelector('#randomAdviceBtn').click();
+    const text = doc.querySelector('#adviceDisplay').textContent.replace(/^"|"$/g, '');
+    const label = doc.querySelector('#adviceMeta').textContent.replace('Tema: ', '');
+    const key = Object.keys(labels).find((k) => labels[k] === label);
+    assert.ok(ADVICE[key], `tema desconhecido: ${label}`);
+    assert.ok(ADVICE[key].includes(text), `texto fora do tema ${label}: ${text}`);
+  }
+});
+
+test('envio concorrente não duplica mensagens nem indicadores', async (t) => {
+  const w = await ready(t);
+  const doc = w.document;
+  const before = doc.querySelectorAll('#chatMessages .message.user').length;
+  doc.querySelector('#chatInput').value = 'primeira';
+  doc.querySelector('#sendBtn').click();
+  doc.querySelector('#chatInput').value = 'segunda';
+  doc.querySelector('#sendBtn').click();
+  await sleep(1500);
+  assert.equal(doc.querySelectorAll('#chatMessages .message.user').length - before, 1);
+  assert.equal(doc.querySelectorAll('.typing-indicator').length, 0);
+});
+
+test('backup importado não injeta HTML em ids, prazos ou textos', async (t) => {
+  const hostile = '</span><img src=x onerror=alert(1)><span>';
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [], moods: [], favorites: [], reminders: [],
+    tasks: [{ id: 't1', text: 'tarefa', done: false, time: new Date().toISOString(), priority: 'media', due: hostile }],
+    favorites: [{ id: hostile, text: 'fav', category: 'vida', time: new Date().toISOString() }],
+    dailyAdvice: { date: '', text: '', category: '' }
+  });
+  const doc = w.document;
+  doc.querySelector('.nav-item[data-view="tasks"]').click();
+  await sleep(80);
+  assert.equal(doc.querySelectorAll('#tasksList img').length, 0);
+  doc.querySelector('.nav-item[data-view="advice"]').click();
+  await sleep(80);
+  assert.equal(doc.querySelectorAll('#favoritesList img').length, 0);
+  const favBtn = doc.querySelector('#favoritesList .favorite-remove');
+  assert.ok(favBtn);
+  assert.equal(favBtn.getAttribute('onmouseover'), null);
+});
+
+test('lembrete mantém a data ao reabrir o app', async (t) => {
+  const day = new Date().toISOString().slice(0, 10);
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [],
+    reminders: [{ id: 'r1', enabled: true, time: '08:00', text: 'beber água', date: day, lastFired: '' }],
+    dailyAdvice: { date: '', text: '', category: '' }
+  });
+  assert.equal(getState(w).reminders[0].date, day);
+});
+
+test('resetar e importar dados aplicam tema, fonte e cor de destaque', async (t) => {
+  const w = await ready(t, {
+    settings: { userName: 'Ana', tone: 'amigavel', theme: 'dark', tts: false, zodiac: '', fontSize: 'large', accent: 'azul', onboarded: true },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [], reminders: [],
+    dailyAdvice: { date: '', text: '', category: '' }
+  });
+  const doc = w.document;
+  doc.querySelector('.nav-item[data-view="settings"]').click();
+  await sleep(60);
+  assert.ok(doc.body.classList.contains('font-large'));
+  assert.ok(doc.body.classList.contains('accent-azul'));
+
+  doc.querySelector('#resetDataBtn').click();
+  await sleep(120);
+  assert.equal(doc.body.classList.contains('font-large'), false);
+  assert.equal(doc.body.classList.contains('accent-azul'), false);
+});
+
+test('interface: notas, tarefas, humor, horóscopo e configurações', async (t) => {
+  const w = await ready(t);
+  const doc = w.document;
+  for (const view of ['advice', 'notes', 'tasks', 'mood', 'horoscope', 'settings', 'chat']) {
+    doc.querySelector(`.nav-item[data-view="${view}"]`).click();
+    await sleep(50);
+    assert.equal(doc.querySelector('.view.active').id, `view-${view}`);
+  }
+
+  doc.querySelector('.nav-item[data-view="notes"]').click();
+  doc.querySelector('#noteInput').value = 'comprar leite #casa';
+  doc.querySelector('#addNoteBtn').click();
+  await sleep(80);
+  assert.equal(doc.querySelectorAll('#notesList .note-card').length, 1);
+  doc.querySelector('#notesList [data-action="pin"]').click();
+  await sleep(80);
+  assert.ok(doc.querySelector('#notesList .note-card.pinned'));
+
+  doc.querySelector('.nav-item[data-view="tasks"]').click();
+  doc.querySelector('#taskInput').value = 'pagar conta';
+  doc.querySelector('#taskPrioritySelect').value = 'alta';
+  doc.querySelector('#addTaskBtn').click();
+  await sleep(80);
+  assert.equal(doc.querySelectorAll('#tasksList .task-item').length, 1);
+  doc.querySelector('#tasksList .task-check').click();
+  await sleep(80);
+  assert.ok(doc.querySelector('#tasksList .task-item.done'));
+
+  doc.querySelector('.nav-item[data-view="mood"]').click();
+  doc.querySelector('.mood-card[data-mood="ansioso"]').click();
+  await sleep(80);
+  assert.equal(doc.querySelectorAll('#moodHistory .mood-history-item').length, 1);
+  assert.ok(doc.querySelector('#moodChart').children.length > 0);
+
+  doc.querySelector('.nav-item[data-view="horoscope"]').click();
+  doc.querySelector('.zodiac-card[data-sign="cancer"]').click();
+  await sleep(80);
+  assert.match(doc.querySelector('#horoscopeMeta').textContent, /Câncer/);
+
+  doc.querySelector('.nav-item[data-view="advice"]').click();
+  doc.querySelector('.category-card[data-category="saude"]').click();
+  await sleep(80);
+  assert.equal(doc.querySelector('#adviceMeta').textContent, 'Tema: Saúde');
+  doc.querySelector('#saveFavBtn').click();
+  await sleep(80);
+  assert.equal(doc.querySelectorAll('#favoritesList .favorite-item').length, 1);
+
+  doc.querySelector('.nav-item[data-view="settings"]').click();
+  doc.querySelector('#userNameInput').value = 'Júlia';
+  doc.querySelector('#themeSelect').value = 'light';
+  doc.querySelector('#saveSettingsBtn').click();
+  await sleep(80);
+  assert.equal(getState(w).settings.userName, 'Júlia');
+  assert.ok(doc.body.classList.contains('light'));
+});

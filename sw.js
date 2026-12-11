@@ -1,5 +1,6 @@
 /* Luna - Service Worker para funcionamento offline */
-const CACHE_NAME = 'luna-v15';
+const APP_VERSION = '1.4.1';
+const CACHE_NAME = `luna-v${APP_VERSION}`;
 const ASSETS = [
   './',
   './index.html',
@@ -31,28 +32,32 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  // Only handle same-origin requests (our app files)
+  const offlineFallback = () => caches.match(req).then((cached) => cached || new Response('', {
+    status: 504,
+    statusText: 'Offline',
+    headers: { 'Content-Type': 'text/plain' }
+  }));
+
+  // For external fonts/etc: network first, fallback to cache
   if (url.origin !== self.location.origin) {
-    // For external fonts/etc: network first, fallback to cache
     event.respondWith(
       fetch(req).then((res) => {
         const copy = res.clone();
         caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
         return res;
-      }).catch(() => caches.match(req))
+      }).catch(() => offlineFallback())
     );
     return;
   }
 
-  // App shell: cache first, then network
+  // App shell: network first (updates land right away), cache fallback when offline
   event.respondWith(
-    caches.match(req).then((cached) => {
-      if (cached) return cached;
-      return fetch(req).then((res) => {
+    fetch(req).then((res) => {
+      if (res && res.ok && res.type !== 'opaque') {
         const copy = res.clone();
         caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
-        return res;
-      });
-    })
+      }
+      return res;
+    }).catch(() => offlineFallback())
   );
 });

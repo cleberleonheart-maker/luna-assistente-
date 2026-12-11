@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '1.4.0';
+  const APP_VERSION = '1.4.1';
   const REPO_RELEASES_URL = 'https://github.com/cleberleonheart-maker/luna-assistente-/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/cleberleonheart-maker/luna-assistente-/releases/latest';
 
@@ -52,6 +52,14 @@
     .replace(/[^a-z0-9\s]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+
+  const hasKeyword = (text, key) => {
+    const idx = text.indexOf(key);
+    if (idx === -1) return false;
+    const before = idx === 0 ? ' ' : text[idx - 1];
+    const after = idx + key.length >= text.length ? ' ' : text[idx + key.length];
+    return !/[a-z0-9]/.test(before) && !/[a-z0-9]/.test(after);
+  };
 
   // ---------- Storage ----------
   const STORAGE_KEY = 'luna_assistente_v1';
@@ -128,6 +136,8 @@
         enabled: r.enabled !== false,
         time: r.time || '09:00',
         text: r.text || 'Lembrete da Luna',
+        date: r.date || '',
+        createdAt: r.createdAt || '',
         lastFired: r.lastFired || ''
       }));
 
@@ -172,6 +182,20 @@
     if (Number.isNaN(d.getTime())) return isoDate;
     return d.toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit' });
   }
+  function isValidDateStr(value) {
+    const v = String(value || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+    const d = new Date(v + 'T00:00:00');
+    return !Number.isNaN(d.getTime()) && dayKey(d) === v;
+  }
+  function normalizeTimeStr(value) {
+    const m = String(value || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) return '';
+    const hh = parseInt(m[1], 10);
+    const mm = parseInt(m[2], 10);
+    if (hh > 23 || mm > 59) return '';
+    return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  }
   function isOverdue(due, done) {
     if (!due || done) return false;
     return due < dayKey(new Date());
@@ -207,8 +231,12 @@
   function saveState() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      return true;
     } catch (e) {
-      // ignore quota errors
+      try {
+        showToast('Não foi possível salvar: armazenamento do aparelho cheio.');
+      } catch (_) { /* interface ainda não inicializada */ }
+      return false;
     }
   }
 
@@ -359,12 +387,17 @@
   ];
 
   function getRandomAdvice(category) {
-    const pool = category && ADVICE[category] ? ADVICE[category] : Object.values(ADVICE).flat();
-    return { text: pick(pool), category: category || pick(Object.keys(ADVICE)) };
+    if (category && ADVICE[category]) {
+      return { text: pick(ADVICE[category]), category };
+    }
+    const categories = Object.keys(ADVICE);
+    const cat = pick(categories);
+    return { text: pick(ADVICE[cat]), category: cat };
   }
 
   function getAdviceForCategory(category) {
     const pool = ADVICE[category] || [];
+    if (!pool.length) return getRandomAdvice(null);
     return { text: pick(pool), category };
   }
 
@@ -400,29 +433,31 @@
   function detectCategory(text) {
     const n = normalize(text);
     const map = [
-      { cat: 'amor', keys: ['amor', 'paixao', 'crush', 'ficante', 'ex namorado', 'ex namorada', 'romance', 'coracao partido', 'apaixonado', 'apaixonada'] },
-      { cat: 'ansiedade', keys: ['ansiedade', 'ansioso', 'ansiosa', 'nervoso', 'nervosa', 'preocupado', 'preocupada', 'medo', 'panico', 'estresse', 'estressado', 'estressada', 'angustia'] },
-      { cat: 'motivacao', keys: ['motivacao', 'motivar', 'desmotivado', 'desmotivada', 'desanimado', 'desanimada', 'preguica', 'forca', 'nao consigo', 'desistir'] },
-      { cat: 'relacionamentos', keys: ['relacionamento', 'namoro', 'namorado', 'namorada', 'amigo', 'amiga', 'briga', 'termino', 'conversa dificil', 'ciume', 'casamento'] },
-      { cat: 'familia', keys: ['familia', 'pai', 'mae', 'irmao', 'irma', 'filho', 'filha', 'pais', 'parentes'] },
-      { cat: 'estudos', keys: ['estudo', 'estudar', 'prova', 'escola', 'faculdade', 'enem', 'vestibular', 'materia', 'nota', 'concurso', 'aprender'] },
-      { cat: 'trabalho', keys: ['trabalho', 'emprego', 'chefe', 'colega', 'carreira', 'entrevista', 'produtividade', 'projeto'] },
+      { cat: 'amor', keys: ['amor', 'amores', 'paixao', 'crush', 'ficante', 'ex namorado', 'ex namorada', 'romance', 'coracao partido', 'apaixonado', 'apaixonada'] },
+      { cat: 'ansiedade', keys: ['ansiedade', 'ansiedades', 'ansioso', 'ansiosa', 'nervoso', 'nervosa', 'preocupado', 'preocupada', 'medo', 'panico', 'estresse', 'estressado', 'estressada', 'angustia'] },
+      { cat: 'motivacao', keys: ['motivacao', 'motivacoes', 'motivar', 'desmotivado', 'desmotivada', 'desanimado', 'desanimada', 'preguica', 'forca', 'desistir'] },
+      { cat: 'relacionamentos', keys: ['relacionamento', 'relacionamentos', 'namoro', 'namorado', 'namorada', 'amigo', 'amiga', 'briga', 'termino', 'conversa dificil', 'ciume', 'casamento'] },
+      { cat: 'familia', keys: ['familia', 'familias', 'pai', 'mae', 'irmao', 'irma', 'filho', 'filha', 'pais', 'parentes'] },
+      { cat: 'estudos', keys: ['estudo', 'estudos', 'estudar', 'prova', 'provas', 'escola', 'faculdade', 'enem', 'vestibular', 'materia', 'nota', 'concurso', 'aprender'] },
+      { cat: 'trabalho', keys: ['trabalho', 'trabalhos', 'trabalhar', 'emprego', 'chefe', 'colega', 'carreira', 'entrevista', 'produtividade', 'projeto'] },
       { cat: 'financas', keys: ['dinheiro', 'financeiro', 'financas', 'divida', 'gasto', 'gastos', 'economizar', 'poupar', 'salario', 'contas'] },
       { cat: 'saude', keys: ['saude', 'doente', 'dor', 'sono', 'dormir', 'exercicio', 'alimentacao', 'cansaco fisico'] },
       { cat: 'autoestima', keys: ['autoestima', 'inseguro', 'insegura', 'feio', 'feia', 'nao gosto de mim', 'confianca', 'me comparar', 'comparacao'] },
-      { cat: 'organizacao', keys: ['organizacao', 'organizar', 'rotina', 'planejar', 'planejamento', 'tempo', 'procrastinacao', 'procrastinar', 'bagunca', 'foco'] },
+      { cat: 'organizacao', keys: ['organizacao', 'organizacoes', 'organizar', 'rotina', 'planejar', 'planejamento', 'tempo', 'procrastinacao', 'procrastinar', 'bagunca', 'foco'] },
       { cat: 'vida', keys: ['vida', 'futuro', 'decisao', 'escolha', 'proposito', 'sentido', 'cansado', 'cansada', 'triste', 'sozinho', 'sozinha'] }
     ];
     for (const item of map) {
-      if (item.keys.some(k => n.includes(k))) return item.cat;
+      if (item.keys.some(k => hasKeyword(n, k))) return item.cat;
     }
+    // frases genéricas só viram tema se nenhum tema específico foi identificado
+    if (hasKeyword(n, 'nao consigo') || hasKeyword(n, 'nao sei como')) return 'motivacao';
     return null;
   }
 
   function wantsAdvice(text) {
     const n = normalize(text);
-    const keys = ['conselho', 'me aconselha', 'aconselha', 'o que eu faco', 'o que fazer', 'me ajuda', 'ajuda', 'dica', 'orienta', 'sugestao', 'me orienta', 'como lidar'];
-    return keys.some(k => n.includes(k));
+    const keys = ['conselho', 'conselhos', 'me aconselha', 'aconselha', 'o que eu faco', 'o que fazer', 'me ajuda', 'ajuda', 'ajudas', 'dica', 'dicas', 'orienta', 'orientacao', 'orientacoes', 'sugestao', 'sugestoes', 'me orienta', 'como lidar'];
+    return keys.some(k => hasKeyword(n, k));
   }
 
   function isGreeting(text) {
@@ -455,9 +490,22 @@
     return n.includes('como voce esta') || n.includes('tudo bem') || n.includes('como vai');
   }
 
-  function isMoodReport(text) {
+  function detectMoodState(text) {
     const n = normalize(text);
-    return n.includes('estou triste') || n.includes('estou ansioso') || n.includes('estou ansiosa') || n.includes('estou cansado') || n.includes('estou cansada') || n.includes('estou mal') || n.includes('estou feliz') || n.includes('estou bem') || n.includes('me sentindo');
+    const negated = /\bnao (estou|me sinto|to|estava)\b/.test(n);
+    const map = [
+      { mood: 'feliz', keys: ['estou feliz', 'me sinto feliz', 'to feliz'] },
+      { mood: 'bem', keys: ['estou bem', 'me sinto bem', 'to bem'] },
+      { mood: 'triste', keys: ['estou triste', 'me sinto triste', 'to triste'] },
+      { mood: 'ansioso', keys: ['estou ansioso', 'estou ansiosa', 'me sinto ansioso', 'me sinto ansiosa'] },
+      { mood: 'cansado', keys: ['estou cansado', 'estou cansada', 'me sinto cansado', 'me sinto cansada'] },
+      { mood: 'mal', keys: ['estou mal', 'me sinto mal', 'to mal'] }
+    ];
+    for (const item of map) {
+      if (item.keys.some(k => hasKeyword(n, k))) return { mood: item.mood, negated };
+    }
+    if (hasKeyword(n, 'me sentindo')) return { mood: 'mal', negated };
+    return null;
   }
 
   function extractAfter(text, patterns) {
@@ -473,8 +521,11 @@
     return '';
   }
 
+  let lastAdviceCategory = '';
+
   function buildAdviceResponse(category, userText) {
     const picked = category ? getAdviceForCategory(category) : getRandomAdvice(null);
+    lastAdviceCategory = picked.category;
     const catLabel = CATEGORY_LABELS[picked.category] || 'Vida';
     const intro = toneWrap({
       amigavel: `${namePrefix()}claro. Eu ouvi você. Aqui vai um conselho sobre ${catLabel.toLowerCase()}:`,
@@ -536,28 +587,36 @@
     }
 
     // Mood report / feeling
-    if (isMoodReport(text)) {
-      const cat = detectCategory(text) || (n.includes('feliz') || n.includes('bem') ? null : 'vida');
-      if (n.includes('feliz') || n.includes('estou bem')) {
+    const moodState = detectMoodState(text);
+    if (moodState) {
+      if (moodState.negated) {
+        return toneWrap({
+          amigavel: `Entendo${getUserName() ? ', ' + getUserName() : ''}. Nem tudo precisa estar bem o tempo todo, e tudo bem não se sentir assim agora.`,
+          direta: `Entendi. Nem tudo está bem hoje, e tudo bem reconhecer isso. Vamos focar no que pode ajudar agora.`,
+          motivacional: `Entendi. Dias assim acontecem — o importante é que você está aqui, dando um passo para cuidar de você.`
+        });
+      }
+      if (moodState.mood === 'feliz' || moodState.mood === 'bem') {
         return toneWrap({
           amigavel: `Que bom saber disso${getUserName() ? ', ' + getUserName() : ''}! Aproveite esse momento e, se quiser, me conte o que está deixando seu dia bom.`,
           direta: `Bom saber que você está bem. Quer aproveitar para planejar algo importante hoje?`,
           motivacional: `Maravilha! Use essa energia boa para avançar em algo que importa para você.`
         });
       }
+      const moodCategory = detectCategory(text) || 'vida';
       const support = toneWrap({
         amigavel: `${namePrefix()}sinto muito que você esteja se sentindo assim. Seus sentimentos são válidos.`,
         direta: `${namePrefix()}entendi como você está se sentindo. Vamos focar no que pode ajudar agora.`,
         motivacional: `${namePrefix()}obrigada por confiar em mim. Mesmo em dias difíceis, você tem força para cuidar de si.`
       });
-      const advice = cat ? `\n\n"${getAdviceForCategory(cat).text}"` : `\n\n"${pick(GENERAL_TIPS)}"`;
+      const advice = `\n\n"${getAdviceForCategory(moodCategory).text}"`;
       return `${support}${advice}\n\nSe quiser, você também pode registrar seu humor na aba "Meu humor".`;
     }
 
     // Set name
-    const nameMatch = text.match(/(?:meu nome e|me chamo|pode me chamar de|me chame de)\s+(.+)/i);
+    const nameMatch = text.match(/(?:meu nome [eéê]|me chamo|pode me chamar de|me chame de)\s+(.+)/i);
     if (nameMatch) {
-      const newName = nameMatch[1].trim().replace(/[.!?]+$/,'').slice(0,40);
+      const newName = nameMatch[1].trim().replace(/[.!?]+$/, '').split(/,|\s+e\s+|\s+and\s+/i)[0].trim().slice(0, 40);
       if (newName) {
         state.settings.userName = newName;
         state.settings.onboarded = true;
@@ -601,7 +660,7 @@
         msg = msg.replace(/^(de\s+)/i,'').trim();
         if (!msg) msg = 'Seu lembrete da Luna';
         const date = parseDateFromText(n) || dayKey(new Date());
-        const rem = { id: uid(), enabled: true, time, text: msg.slice(0,140), date, lastFired: '' };
+        const rem = { id: uid(), enabled: true, time, text: msg.slice(0,140), date, createdAt: nowISO(), lastFired: '' };
         state.reminders.push(rem);
         saveState();
         renderRemindersSettings();
@@ -686,7 +745,7 @@
         ['aquario', ['aquario', 'aquariano', 'aquariana']], ['peixes', ['peixes', 'pisciano', 'pisciana']]
       ];
       let found = null;
-      for (const [key, keys] of signMap) { if (keys.some(k => n.includes(k))) { found = key; break; } }
+      for (const [key, keys] of signMap) { if (keys.some(k => hasKeyword(n, k))) { found = key; break; } }
       const signKey = found || state.settings.zodiac;
       if (!signKey) return `Posso te mostrar o horóscopo do dia. Qual é o seu signo? (Ex.: "horóscopo de áries")`;
       const h = getDailyHoroscope(signKey, new Date());
@@ -711,7 +770,7 @@
         if (match) {
           const textFav = match[1];
           if (!state.favorites.some(f => f.text === textFav)) {
-            state.favorites.unshift({ id: uid(), text: textFav, category: detectCategory(last.text) || 'vida', time: nowISO() });
+            state.favorites.unshift({ id: uid(), text: textFav, category: lastAdviceCategory || detectCategory(last.text) || 'vida', time: nowISO() });
             saveState(); renderFavorites();
           }
           return `Pronto, salvei esse conselho nos seus favoritos. Você pode ver na aba "Conselhos".`;
@@ -988,8 +1047,7 @@
 
   function appendTypingIndicator() {
     const wrap = document.createElement('div');
-    wrap.className = 'message bot';
-    wrap.id = 'typingIndicator';
+    wrap.className = 'message bot typing-indicator';
     const avatar = document.createElement('div');
     avatar.className = 'msg-avatar';
     avatar.innerHTML = '<img src="avatar-luna.svg" alt="Luna" class="avatar-img" />';
@@ -1004,17 +1062,24 @@
   }
 
   function removeTypingIndicator() {
-    const el = $('#typingIndicator');
-    if (el) el.remove();
+    $$('.typing-indicator').forEach(el => el.remove());
   }
 
   function addUserMessage(text, persist = true) {
     const msg = { role: 'user', text, time: nowISO() };
     if (persist) {
       state.messages.push(msg);
+      trimMessages();
       saveState();
     }
     appendMessageEl('user', text, msg.time, true);
+  }
+
+  function trimMessages() {
+    const MAX_MESSAGES = 500;
+    if (state.messages.length > MAX_MESSAGES) {
+      state.messages = state.messages.slice(-MAX_MESSAGES);
+    }
   }
 
   function speakText(text) {
@@ -1035,15 +1100,22 @@
     const msg = { role: 'assistant', text, time: nowISO() };
     if (persist) {
       state.messages.push(msg);
+      trimMessages();
       saveState();
     }
     appendMessageEl('assistant', text, msg.time, true);
     speakText(text);
   }
 
+  let pendingResponse = false;
   function handleSend() {
     const text = chatInput.value.trim();
     if (!text) return;
+    if (pendingResponse) {
+      showToast('Aguarde a resposta da Luna.');
+      return;
+    }
+    pendingResponse = true;
     chatInput.value = '';
     autoResizeTextarea();
     addUserMessage(text, true);
@@ -1054,7 +1126,12 @@
     const delay = 450 + Math.min(text.length * 8, 900);
     setTimeout(() => {
       removeTypingIndicator();
-      const reply = generateResponse(text);
+      let reply;
+      try {
+        reply = generateResponse(text);
+      } catch (e) {
+        reply = 'Desculpe, tive um erro ao responder. Pode tentar de novo?';
+      }
       if (reply === '__CLEAR_CHAT__') {
         state.messages = [];
         saveState();
@@ -1064,6 +1141,7 @@
         addBotMessage(reply, true);
       }
       sendBtn.disabled = false;
+      pendingResponse = false;
       chatInput.focus();
     }, delay);
   }
@@ -1193,8 +1271,10 @@
 
   function renderHoroscope(sign) {
     const chosen = sign || state.settings.zodiac || '';
-    if (chosen) state.settings.zodiac = chosen;
-    saveState();
+    if (chosen && chosen !== state.settings.zodiac) {
+      state.settings.zodiac = chosen;
+      saveState();
+    }
 
     const zodiacCardsEls = $$('.zodiac-card[data-sign]');
     zodiacCardsEls.forEach(c => c.classList.toggle('active', c.dataset.sign === chosen));
@@ -1262,6 +1342,7 @@
   function showAdvice(category) {
     const picked = category ? getAdviceForCategory(category) : getRandomAdvice(null);
     currentAdvice = picked;
+    lastAdviceCategory = picked.category;
     adviceDisplay.textContent = `"${picked.text}"`;
     adviceMeta.textContent = `Tema: ${CATEGORY_LABELS[picked.category] || 'Geral'}`;
     adviceCategoryBtns.forEach(btn => btn.classList.toggle('active', btn.dataset.category === picked.category));
@@ -1286,7 +1367,8 @@
         showToast('Conselho compartilhado!');
         return;
       } catch (e) {
-        // user cancelled or share failed; fall back to copy
+        // usuário cancelou: não copia nada
+        if (e && e.name === 'AbortError') return;
       }
     }
     copyCurrentAdvice();
@@ -1352,9 +1434,9 @@
       item.innerHTML = `
         <div>
           <p class="favorite-text">"${escapeHtml(fav.text)}"</p>
-          <span class="favorite-meta">${escapeHtml(cat)} • ${formatDateTime(fav.time)}</span>
+          <span class="favorite-meta">${escapeHtml(cat)} • ${escapeHtml(formatDateTime(fav.time))}</span>
         </div>
-        <button class="favorite-remove" data-id="${fav.id}" aria-label="Remover favorito" title="Remover">
+        <button class="favorite-remove" data-id="${escapeHtml(fav.id)}" aria-label="Remover favorito" title="Remover">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6 6 18"/></svg>
         </button>
       `;
@@ -1494,7 +1576,7 @@
       const item = document.createElement('div');
       item.className = `task-item ${task.done ? 'done' : ''}`;
       const prio = task.priority || 'media';
-      const dueBadge = task.due ? `<span class="badge ${isOverdue(task.due, task.done) ? 'overdue' : (isDueSoon(task.due, task.done) ? 'due-soon' : '')}">📅 ${formatDateShort(task.due)}${isOverdue(task.due, task.done) ? ' (atrasada)' : ''}</span>` : '';
+      const dueBadge = task.due ? `<span class="badge ${isOverdue(task.due, task.done) ? 'overdue' : (isDueSoon(task.due, task.done) ? 'due-soon' : '')}">📅 ${escapeHtml(formatDateShort(task.due))}${isOverdue(task.due, task.done) ? ' (atrasada)' : ''}</span>` : '';
       item.innerHTML = `
         <input class="task-check" type="checkbox" ${task.done ? 'checked' : ''} aria-label="Marcar tarefa">
         <div class="task-main">
@@ -1530,7 +1612,12 @@
           if (['alta','media','baixa'].includes(pn)) task.priority = pn;
         }
         const d = prompt('Prazo (AAAA-MM-DD) ou vazio para remover:', task.due || '');
-        if (d !== null) task.due = d.trim();
+        if (d !== null) {
+          const nd = d.trim();
+          if (!nd) task.due = '';
+          else if (isValidDateStr(nd)) task.due = nd;
+          else showToast('Prazo inválido. Use o formato AAAA-MM-DD.');
+        }
         saveState(); renderTasks(); showToast('Tarefa atualizada.');
       });
       item.querySelector('.task-delete').addEventListener('click', () => {
@@ -1729,8 +1816,13 @@
           const date = prompt('Data (AAAA-MM-DD) ou vazio para diário:', rem.date || '');
           if (date === null) return;
           rem.text = (text.trim() || 'Lembrete da Luna').slice(0,140);
-          rem.time = /^\d{1,2}:\d{2}$/.test(time.trim()) ? time.trim().padStart(5,'0') : rem.time;
-          rem.date = date.trim();
+          const nt = normalizeTimeStr(time);
+          if (nt) rem.time = nt;
+          else showToast('Horário inválido. Use o formato HH:MM.');
+          const nd = date.trim();
+          if (!nd) rem.date = '';
+          else if (isValidDateStr(nd)) rem.date = nd;
+          else showToast('Data inválida. Use o formato AAAA-MM-DD.');
           rem.lastFired = '';
           saveState(); renderRemindersSettings(); showToast('Lembrete atualizado.');
         });
@@ -1749,12 +1841,17 @@
     const text = prompt('Mensagem do lembrete:', 'Hora de cuidar de você.');
     if (text === null) return;
     const date = prompt('Data (AAAA-MM-DD) ou deixe vazio para diário:', '');
+    const nt = normalizeTimeStr(time);
+    if (!nt) { showToast('Horário inválido. Use o formato HH:MM.'); return; }
+    const nd = (date || '').trim();
+    if (nd && !isValidDateStr(nd)) { showToast('Data inválida. Use o formato AAAA-MM-DD.'); return; }
     const rem = {
       id: uid(),
       enabled: true,
-      time: /^\d{1,2}:\d{2}$/.test(time.trim()) ? time.trim().padStart(5,'0') : '09:00',
+      time: nt,
       text: (text.trim() || 'Lembrete da Luna').slice(0,140),
-      date: (date || '').trim(),
+      date: nd,
+      createdAt: nowISO(),
       lastFired: ''
     };
     state.reminders.push(rem);
@@ -1887,6 +1984,8 @@
     if (!confirm('Tem certeza que deseja apagar TODOS os dados da Luna (conversas, anotações, tarefas, humor e configurações)? Essa ação não pode ser desfeita.')) return;
     resetState();
     applyTheme();
+    applyFontSize();
+    applyAccent();
     loadSettingsForm();
     setGreeting();
     renderMessages();
@@ -1895,6 +1994,7 @@
     renderMoodHistory();
     renderFavorites();
     renderDailyAdvice();
+    renderHoroscope(state.settings.zodiac);
     showToast('Todos os dados foram apagados.');
   }
 
@@ -1909,7 +2009,7 @@
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
       showToast('Backup exportado.');
     } catch (e) {
       showToast('Não foi possível exportar o backup.');
@@ -1925,19 +2025,24 @@
         if (!parsed || typeof parsed !== 'object') throw new Error('invalid');
         // merge safely with defaults
         const base = defaultState();
+        const cleanItems = (arr) => (Array.isArray(arr) ? arr : [])
+          .filter(item => item && typeof item === 'object')
+          .map(item => ({ ...item, id: String(item.id || uid()) }));
         state = {
           ...base,
           ...parsed,
           settings: { ...base.settings, ...(parsed.settings || {}) },
-          messages: Array.isArray(parsed.messages) ? parsed.messages : base.messages,
-          notes: Array.isArray(parsed.notes) ? parsed.notes : base.notes,
-          tasks: Array.isArray(parsed.tasks) ? parsed.tasks : base.tasks,
-          moods: Array.isArray(parsed.moods) ? parsed.moods : base.moods,
-          favorites: Array.isArray(parsed.favorites) ? parsed.favorites : base.favorites,
+          messages: cleanItems(parsed.messages),
+          notes: cleanItems(parsed.notes),
+          tasks: cleanItems(parsed.tasks),
+          moods: cleanItems(parsed.moods),
+          favorites: cleanItems(parsed.favorites),
           dailyAdvice: (parsed.dailyAdvice && typeof parsed.dailyAdvice === 'object') ? parsed.dailyAdvice : base.dailyAdvice
         };
         saveState();
         applyTheme();
+        applyFontSize();
+        applyAccent();
         loadSettingsForm();
         setGreeting();
         renderMessages();
@@ -1946,6 +2051,7 @@
         renderMoodHistory();
         renderFavorites();
         renderDailyAdvice();
+        renderHoroscope(state.settings.zodiac);
         showToast('Backup importado com sucesso.');
       } catch (e) {
         showToast('Arquivo de backup inválido.');
@@ -2231,10 +2337,24 @@
       // New multi reminders
       for (const rem of (state.reminders || [])) {
         if (!rem.enabled) continue;
-        if (rem.time !== current) continue;
         if (rem.date && rem.date !== today) continue;
         const fireKey = rem.date ? `${rem.date} ${rem.time}` : `${today} ${rem.time}`;
         if (rem.lastFired === fireKey) continue;
+
+        const isExact = rem.time === current;
+        let catchUp = false;
+        if (!isExact && rem.time < current) {
+          // recupera o aviso perdido enquanto o app estava fechado (só se o lembrete
+          // já existia antes do horário agendado)
+          const created = rem.createdAt ? new Date(rem.createdAt) : null;
+          const scheduled = new Date(`${rem.date || today}T${rem.time}:00`);
+          let createdBefore;
+          if (!created || Number.isNaN(created.getTime())) createdBefore = !!rem.date;
+          else createdBefore = created <= scheduled;
+          catchUp = !Number.isNaN(scheduled.getTime()) && createdBefore;
+        }
+        if (!isExact && !catchUp) continue;
+
         rem.lastFired = fireKey;
         changed = true;
         notifyReminder(rem.text || 'Lembrete da Luna');

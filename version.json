@@ -1,6 +1,6 @@
 {
-  "version": "1.4.0",
+  "version": "1.4.1",
   "name": "Luna",
-  "releaseNotes": "Grandes melhorias: tarefas com prioridade/prazo/filtros, notas com fixar/tags/cores, chat mais inteligente (limpar conversa, listar tarefas/notas, lembretes por linguagem natural), múltiplos lembretes com notificação, gráfico de humor 7 dias, onboarding e opções de personalização/instalação.",
+  "releaseNotes": "Correções: lembretes mantêm a data ao reabrir o app e recuperam avisos perdidos, fim da tarefa validado (fecha XSS via backup), fonte/cor de destaque aplicadas ao resetar ou importar dados e validação de prazo/horário.",
   "releaseUrl": "https://github.com/cleberleonheart-maker/luna-assistente-/releases/latest"
 }

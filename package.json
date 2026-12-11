@@ -1,0 +1,13 @@
+{
+  "name": "luna-assistente",
+  "version": "1.4.1",
+  "private": true,
+  "description": "Luna — assistente virtual (PWA) em português, funciona offline",
+  "scripts": {
+    "check": "node --check app.js && node --check sw.js",
+    "test": "node --test tests/"
+  },
+  "devDependencies": {
+    "jsdom": "^22.1.0"
+  }
+}
