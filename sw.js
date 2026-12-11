@@ -1,5 +1,5 @@
 /* Luna - Service Worker para funcionamento offline */
-const APP_VERSION = '1.4.1';
+const APP_VERSION = '1.4.2';
 const CACHE_NAME = `luna-v${APP_VERSION}`;
 const ASSETS = [
   './',
@@ -17,6 +17,12 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', (event) => {

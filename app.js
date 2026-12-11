@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '1.4.1';
+  const APP_VERSION = '1.4.2';
   const REPO_RELEASES_URL = 'https://github.com/cleberleonheart-maker/luna-assistente-/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/cleberleonheart-maker/luna-assistente-/releases/latest';
 
@@ -886,11 +886,35 @@
 
   // ---------- UI helpers ----------
   let toastTimer = null;
-  function showToast(msg) {
+  let toastAction = null;
+  function showToast(msg, action) {
     toastEl.textContent = msg;
     toastEl.classList.add('show');
+    if (action && typeof action.onClick === 'function') {
+      toastAction = action;
+      toastEl.classList.add('actionable');
+    } else {
+      toastAction = null;
+      toastEl.classList.remove('actionable');
+    }
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+    toastTimer = setTimeout(() => {
+      toastEl.classList.remove('show');
+      toastEl.classList.remove('actionable');
+      toastAction = null;
+    }, action ? 10000 : 2400);
+  }
+
+  function bindToastAction() {
+    if (!toastEl) return;
+    toastEl.addEventListener('click', () => {
+      if (!toastAction) return;
+      const action = toastAction;
+      toastAction = null;
+      toastEl.classList.remove('show');
+      toastEl.classList.remove('actionable');
+      try { action.onClick(); } catch (e) {}
+    });
   }
 
   function scrollChatToBottom(smooth = true) {
@@ -2118,6 +2142,8 @@
           a.className = 'update-link';
           updateStatus.appendChild(a);
         }
+        // no celular/PWA: tenta atualizar o app direto, sem download
+        checkServiceWorkerUpdate(true);
         if (manual) showToast(`Atualização disponível: v${latest}`);
       } else {
         setUpdateStatus(`Você está na versão mais recente (v${APP_VERSION}).`, 'ok');
@@ -2199,6 +2225,9 @@
   }
 
   function bindEvents() {
+    // Toast com ação (ex.: atualizar o app)
+    bindToastAction();
+
     // Sidebar
     menuBtn.addEventListener('click', openSidebar);
     closeSidebarBtn.addEventListener('click', closeSidebar);
@@ -2314,12 +2343,61 @@
   }
 
   // ---------- Service worker (PWA/offline) ----------
+  let swRegistration = null;
+  let waitingWorker = null;
+  let reloadingForUpdate = false;
+
+  function applyAppUpdate() {
+    if (reloadingForUpdate) return;
+    if (!waitingWorker) {
+      checkServiceWorkerUpdate(true);
+      return;
+    }
+    reloadingForUpdate = true;
+    waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+    // se o navegador não troca o controller, recarrega assim mesmo
+    setTimeout(() => window.location.reload(), 800);
+  }
+
+  function checkServiceWorkerUpdate(force = false) {
+    if (!swRegistration) return;
+    swRegistration.update().catch(() => {});
+  }
+
+  function watchServiceWorker(reg) {
+    swRegistration = reg;
+    if (reg.waiting && navigator.serviceWorker.controller) {
+      waitingWorker = reg.waiting;
+      showToast('Nova versão disponível — toque aqui para atualizar.', { label: 'Atualizar', onClick: applyAppUpdate });
+    }
+    reg.addEventListener('updatefound', () => {
+      const installing = reg.installing;
+      if (!installing) return;
+      installing.addEventListener('statechange', () => {
+        if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+          waitingWorker = installing;
+          showToast('Nova versão disponível — toque aqui para atualizar.', { label: 'Atualizar', onClick: applyAppUpdate });
+        }
+      });
+    });
+  }
+
   function registerServiceWorker() {
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {
+        navigator.serviceWorker.register('./sw.js').then((reg) => {
+          watchServiceWorker(reg);
+          checkServiceWorkerUpdate();
+        }).catch(() => {
           // SW registration may fail on file://; app still works
         });
+      });
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (reloadingForUpdate) window.location.reload();
+      });
+      // checa por versão nova quando o app volta para o primeiro plano
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') checkServiceWorkerUpdate();
       });
     }
   }

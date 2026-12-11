@@ -1046,6 +1046,12 @@ body.light .toast {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
+.toast.actionable {
+  pointer-events: auto;
+  cursor: pointer;
+  border: 1px solid rgba(255,255,255,0.35);
+  text-decoration: underline;
+}
 
 /* ========== Responsive ========== */
 @media (max-width: 1100px) {

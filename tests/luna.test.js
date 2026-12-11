@@ -196,6 +196,66 @@ test('resetar e importar dados aplicam tema, fonte e cor de destaque', async (t)
   assert.equal(doc.body.classList.contains('accent-azul'), false);
 });
 
+test('service worker: avisa nova versão e aplica atualização ao tocar', async (t) => {
+  const virtualConsole = new VirtualConsole();
+  virtualConsole.on('jsdomError', () => {});
+  const dom = new JSDOM(html, {
+    url: 'http://localhost/',
+    runScripts: 'outside-only',
+    pretendToBeVisual: true,
+    virtualConsole
+  });
+  const { window } = dom;
+  t.after(() => window.close());
+
+  const listeners = {};
+  let updateCalls = 0;
+  const worker = {
+    state: 'installing',
+    messages: [],
+    postMessage(msg) { this.messages.push(msg); },
+    addEventListener(type, cb) { this._cb = cb; }
+  };
+  const reg = {
+    waiting: null,
+    installing: null,
+    update() { updateCalls++; return Promise.resolve(); },
+    addEventListener(type, cb) { listeners[type] = cb; }
+  };
+
+  Object.defineProperty(window.navigator, 'serviceWorker', {
+    configurable: true,
+    value: {
+      controller: {},
+      register() { return Promise.resolve(reg); },
+      addEventListener() {}
+    }
+  });
+
+  window.fetch = () => Promise.reject(new Error('offline'));
+  window.Element.prototype.scrollTo = function() {};
+  window.eval(appjs);
+  window.dispatchEvent(new window.Event('load'));
+  await sleep(150);
+
+  assert.ok(updateCalls > 0, 'deve checar atualização do service worker ao abrir');
+
+  reg.installing = worker;
+  listeners.updatefound();
+  worker.state = 'installed';
+  worker._cb();
+  await sleep(50);
+
+  const toast = window.document.querySelector('#toast');
+  assert.match(toast.textContent, /Nova versão disponível/);
+  assert.ok(toast.classList.contains('actionable'));
+
+  toast.click();
+  await sleep(50);
+  assert.equal(worker.messages[0].type, 'SKIP_WAITING');
+  assert.equal(toast.classList.contains('actionable'), false);
+});
+
 test('interface: notas, tarefas, humor, horóscopo e configurações', async (t) => {
   const w = await ready(t);
   const doc = w.document;

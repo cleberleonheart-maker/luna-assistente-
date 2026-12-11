@@ -1,6 +1,6 @@
 {
-  "version": "1.4.1",
+  "version": "1.4.2",
   "name": "Luna",
-  "releaseNotes": "Correções: lembretes mantêm a data ao reabrir o app e recuperam avisos perdidos, fim da tarefa validado (fecha XSS via backup), fonte/cor de destaque aplicadas ao resetar ou importar dados e validação de prazo/horário.",
+  "releaseNotes": "O app agora se atualiza sozinho no celular: quando há nova versão, aparece um aviso \"Nova versão disponível\" e basta tocar nele para atualizar na hora, sem baixar APK.",
   "releaseUrl": "https://github.com/cleberleonheart-maker/luna-assistente-/releases/latest"
 }
