@@ -59,11 +59,34 @@ Depois abra no navegador: `http://localhost:8765`
 O arquivo `luna-debug.apk` está anexado a cada release. Ele é uma casca simples (WebView) que carrega a PWA publicada, então:
 - **Atualiza junto com a PWA**: não precisa baixar APK a cada versão nova.
 - **Offline**: usa a cópia embutida no APK quando não há internet.
-- **Importante**: a primeira instalação do APK oficial exige **desinstalar** a versão antiga do Bubblewrap (o Android bloqueia a troca por conflito de assinatura do pacote). Antes de desinstalar, exporte seu backup em **Configurações > Exportar backup** e importe depois.
-- Assinatura: chave de debug mantida em `~/.config/.android/luna-debug.keystore` (fora do repositório) — todas as próximas versões do APK usam a mesma chave e atualizam por cima sem conflito.
+- Assinatura: chave de debug mantida em `~/.config/.android/luna-debug.keystore` (fora do repositório) — **todas** as versões do APK usam a mesma chave, então atualizam por cima sem conflito.
+
+> **Sobre "conflito de pacote":** o Android só aceita substituir um app instalado quando o APK novo tem **a mesma chave de assinatura**. Se aparecer o erro *"não pode ser instalado, o pacote já existe com assinatura diferente"*, é porque o APK foi assinado com outra chave. A solução é gerar o APK com a chave original (abaixo). Se o app antigo for de uma assinatura diferente mesmo assim, é preciso desinstalar antes — exporte o backup em **Configurações > Exportar backup** e importe depois.
+
+### Gerar o APK oficial
+O projeto `luna-shell/` (nesta pasta) contém a casca WebView e o script de build:
+
+```bash
+cd luna-shell
+./build-apk.sh 150 1.5.0   # versionCode, versionName
+```
+
+O script:
+1. copia a PWA para `assets/` (fallback offline);
+2. compila o Java + recursos com o Android SDK;
+3. assina com `~/.config/.android/luna-debug.keystore` (a mesma chave do app já instalado);
+4. gera `/home/terrinhavilson01/luna-debug.apk`.
+
+Se a chave ainda não existir no seu ambiente, crie **uma vez** e nunca mais troque:
+```bash
+keytool -genkeypair -v -keystore ~/.config/.android/luna-debug.keystore \
+  -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+  -storepass android -keypass android \
+  -dname 'C=US, O=Android, CN=Android Debug'
+```
 
 ## Como gerar um APK (Android)
-Este ambiente não possui Android SDK/Node/Gradle instalado, então o APK não é compilado aqui. Você pode gerar o APK a partir deste projeto:
+Você também pode gerar um APK por outros caminhos:
 
 ### Opção A — PWABuilder (mais fácil, sem programar)
 1. Hospede esta pasta em uma URL com HTTPS (ex.: GitHub Pages).
@@ -90,6 +113,8 @@ Requer Node.js e Android Studio/SDK. Envolve embrulhar os arquivos web em um pro
 - `version.json` — versão publicada e notas de release
 - `avatar-luna.svg` — avatar da Luna
 - `icon-192.png` / `icon-512.png` — ícones do app
+- `tests/luna.test.js` — testes automatizados (rodam no CI)
+- `luna-shell/` — casca WebView do APK oficial + script de build
 
 ## Privacidade
-Todos os dados (conversas, anotações, tarefas, humor, favoritos, lembretes) ficam no `localStorage` do navegador. A única requisição externa é a verificação de atualizações no GitHub (e as fontes do Google, se a internet estiver disponível).
+Todos os dados (conversas, anotações, tarefas, humor, favoritos, lembretes, tags e backups) ficam no `localStorage` do navegador. A única requisição externa é a verificação de atualizações no GitHub (e as fontes do Google, se a internet estiver disponível).
