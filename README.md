@@ -49,6 +49,14 @@ Depois abra no navegador: `http://localhost:8765`
 2. Abra o link no Chrome do Android.
 3. Toque em **⋮ (menu)** > **"Adicionar à tela inicial"** / **"Instalar app"**.
 4. A Luna será instalada como um app (PWA), com ícone e funcionamento offline.
+5. Daqui em diante as atualizações chegam sozinhas: ao abrir o app aparece **"Nova versão disponível — toque aqui para atualizar"** e basta tocar no aviso.
+
+## APK oficial (GitHub Releases)
+O arquivo `luna-debug.apk` está anexado a cada release. Ele é uma casca simples (WebView) que carrega a PWA publicada, então:
+- **Atualiza junto com a PWA**: não precisa baixar APK a cada versão nova.
+- **Offline**: usa a cópia embutida no APK quando não há internet.
+- **Importante**: a primeira instalação do APK oficial exige **desinstalar** a versão antiga do Bubblewrap (o Android bloqueia a troca por conflito de assinatura do pacote). Antes de desinstalar, exporte seu backup em **Configurações > Exportar backup** e importe depois.
+- Assinatura: chave de debug mantida em `~/.config/.android/luna-debug.keystore` (fora do repositório) — todas as próximas versões do APK usam a mesma chave e atualizam por cima sem conflito.
 
 ## Como gerar um APK (Android)
 Este ambiente não possui Android SDK/Node/Gradle instalado, então o APK não é compilado aqui. Você pode gerar o APK a partir deste projeto:

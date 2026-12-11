@@ -1,6 +1,6 @@
 {
-  "version": "1.4.2",
+  "version": "1.4.3",
   "name": "Luna",
-  "releaseNotes": "O app agora se atualiza sozinho no celular: quando há nova versão, aparece um aviso \"Nova versão disponível\" e basta tocar nele para atualizar na hora, sem baixar APK.",
+  "releaseNotes": "APK oficial agora é uma casca que carrega a PWA publicada: as atualizações chegam sozinhas no celular, sem baixar APK a cada versão. Corrige também o conflito de assinatura do pacote na instalação do APK.",
   "releaseUrl": "https://github.com/cleberleonheart-maker/luna-assistente-/releases/latest"
 }

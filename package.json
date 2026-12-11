@@ -1,6 +1,6 @@
 {
   "name": "luna-assistente",
-  "version": "1.4.2",
+  "version": "1.4.3",
   "private": true,
   "description": "Luna — assistente virtual (PWA) em português, funciona offline",
   "scripts": {
