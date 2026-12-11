@@ -194,7 +194,7 @@
               </div>
               <div>
                 <label class="field-label small" for="noteTagsInput">Tags (separadas por vírgula)</label>
-                <input id="noteTagsInput" class="input" type="text" placeholder="ex.: estudo, importante" />
+                <input id="noteTagsInput" class="input" type="text" placeholder="ex.: estudo, importante" list="customTagsDatalist" />
               </div>
             </div>
             <div class="form-actions">
@@ -208,6 +208,9 @@
               <select id="noteFilterSelect" class="input input-compact">
                 <option value="all">Todas</option>
                 <option value="pinned">Fixadas</option>
+              </select>
+              <select id="noteTagFilterSelect" class="input input-compact">
+                <option value="">Todas as tags</option>
               </select>
               <input id="noteTagFilterInput" class="input input-compact" type="text" placeholder="Filtrar por tag" />
             </div>
@@ -245,6 +248,10 @@
                 <input id="taskDueInput" class="input" type="date" />
               </div>
             </div>
+            <div style="margin-top:10px;">
+              <label class="field-label small" for="taskTagsInput">Tags (separadas por vírgula)</label>
+              <input id="taskTagsInput" class="input" type="text" placeholder="ex.: casa, estudo" list="customTagsDatalist" />
+            </div>
           </div>
 
           <div class="tools-row tools-row-split">
@@ -265,6 +272,9 @@
                 <option value="created">Mais recentes</option>
                 <option value="due">Prazo</option>
                 <option value="priority">Prioridade</option>
+              </select>
+              <select id="taskTagFilterSelect" class="input input-compact">
+                <option value="">Todas as tags</option>
               </select>
               <button class="btn ghost" id="clearDoneTasksBtn">Limpar concluídas</button>
             </div>
@@ -502,19 +512,65 @@
           </div>
 
           <div class="card settings-card">
-            <h3 class="card-title">Seus dados</h3>
-            <p class="about-text">Exporte um backup dos seus dados ou importe um backup salvo anteriormente.</p>
+            <h3 class="card-title">Tags personalizadas</h3>
+            <p class="about-text">Crie tags para organizar notas e tarefas. Elas aparecem como sugestão ao preencher.</p>
+            <div class="input-row" style="margin-top:10px;">
+              <input id="newTagInput" class="input" type="text" placeholder="Nova tag (ex.: trabalho)" />
+              <button class="btn primary" id="addCustomTagBtn" type="button">Adicionar</button>
+            </div>
+            <div id="customTagsList" class="tags-manage-list"></div>
+          </div>
+
+          <div class="card settings-card">
+            <h3 class="card-title">Seus dados e backups</h3>
+            <p class="about-text">Exporte/importe um backup manualmente. A Luna também cria backups automáticos locais neste aparelho.</p>
+            <p class="field-hint" id="lastExportInfo" style="margin-top:8px;"></p>
             <div class="form-actions">
               <button class="btn ghost" id="exportDataBtn">Exportar backup</button>
               <button class="btn ghost" id="importDataBtn">Importar backup</button>
+              <button class="btn ghost" id="createSnapshotBtn" type="button">Criar backup automático agora</button>
               <input type="file" id="importFileInput" accept="application/json" style="display:none" />
             </div>
+            <div class="setting-row" style="margin-top:10px; padding-top:12px; border-top:1px solid var(--border);">
+              <div>
+                <label class="field-label" for="autoBackupToggle">Backup automático local</label>
+                <p class="field-hint">Salva pontos de restauração automaticamente (neste aparelho).</p>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" id="autoBackupToggle" />
+                <span class="toggle-ui" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <label class="field-label" for="backupReminderToggle">Lembrete para exportar backup</label>
+                <p class="field-hint">A Luna avisa (no app e por notificação, se permitted) quando estiver na hora de exportar uma cópia dos seus dados.</p>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" id="backupReminderToggle" />
+                <span class="toggle-ui" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <label class="field-label" for="backupReminderIntervalSelect">Intervalo do lembrete de backup</label>
+                <p class="field-hint">De quanto em quanto tempo lembrar de exportar o backup.</p>
+              </div>
+              <select id="backupReminderIntervalSelect" class="input input-compact">
+                <option value="3">A cada 3 dias</option>
+                <option value="7">A cada 7 dias</option>
+                <option value="15">A cada 15 dias</option>
+                <option value="30">A cada 30 dias</option>
+              </select>
+            </div>
+            <h4 class="section-title" style="margin-top:14px;">Pontos de restauração</h4>
+            <div id="autoBackupsList" class="backup-list"></div>
           </div>
 
           <div class="card settings-card">
             <h3 class="card-title">Sobre a Luna</h3>
             <p class="about-text">Luna é uma assistente virtual feita para te acompanhar no dia a dia. Ela conversa, dá conselhos, ajuda a organizar tarefas e anotações, e guarda tudo localmente no seu aparelho.</p>
-            <p class="about-text muted">Versão <span id="appVersionLabel">1.4.3</span> • Funciona offline • Seus dados ficam só com você.</p>
+            <p class="about-text muted">Versão <span id="appVersionLabel">1.5.0</span> • Funciona offline • Seus dados ficam só com você.</p>
             <div class="update-row">
               <button class="btn ghost" id="checkUpdateBtn">Verificar atualizações</button>
               <span class="update-status" id="updateStatus"></span>
@@ -558,6 +614,7 @@
     </div>
   </div>
 
+  <datalist id="customTagsDatalist"></datalist>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="app.js"></script>
 </body>

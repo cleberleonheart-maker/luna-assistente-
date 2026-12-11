@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '1.4.3';
+  const APP_VERSION = '1.5.0';
   const REPO_RELEASES_URL = 'https://github.com/cleberleonheart-maker/luna-assistente-/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/cleberleonheart-maker/luna-assistente-/releases/latest';
 
@@ -75,6 +75,12 @@
       accent: 'roxo', // roxo | azul | verde | rosa
       notificationsEnabled: false,
       onboarded: false,
+      autoBackupEnabled: true,
+      backupReminderEnabled: true,
+      backupReminderIntervalDays: 7,
+      lastExportAt: '',
+      lastExportReminderAt: '',
+      lastAutoBackupAt: '',
       // legacy (kept for migration)
       reminderEnabled: false,
       reminderTime: '09:00',
@@ -87,7 +93,9 @@
     favorites: [],
     dailyAdvice: { date: '', text: '', category: '' },
     reminders: [],
-    reminderLastFired: ''
+    reminderLastFired: '',
+    customTags: [],
+    autoBackups: []
   });
 
   let state = loadState();
@@ -117,7 +125,8 @@
         done: !!t.done,
         time: t.time || nowISO(),
         priority: t.priority || 'media',
-        due: t.due || ''
+        due: t.due || '',
+        tags: Array.isArray(t.tags) ? t.tags : []
       })) : [];
 
       // Migrate reminders (from legacy single reminder)
@@ -145,6 +154,16 @@
       merged.moods = Array.isArray(merged.moods) ? merged.moods : [];
       merged.favorites = Array.isArray(merged.favorites) ? merged.favorites : [];
       merged.messages = Array.isArray(merged.messages) ? merged.messages : [];
+      merged.customTags = Array.isArray(merged.customTags) ? normalizeTagsInput(merged.customTags.join(',')) : [];
+      merged.autoBackups = Array.isArray(merged.autoBackups) ? merged.autoBackups.slice(0, 10) : [];
+
+      // derive custom tags from existing data if empty
+      if (!merged.customTags.length) {
+        const derived = [];
+        merged.notes.forEach(n => (n.tags||[]).forEach(t => derived.push(t)));
+        merged.tasks.forEach(t => (t.tags||[]).forEach(t => derived.push(t)));
+        merged.customTags = normalizeTagsInput(derived.join(','));
+      }
 
       // onboarding: if user already has data/name, don't force
       if (merged.settings.onboarded === false) {
@@ -176,6 +195,14 @@
 
   function priorityWeight(p) { return ({ alta: 3, media: 2, baixa: 1 }[p] || 2); }
   function priorityLabel(p) { return ({ alta: 'Alta', media: 'Média', baixa: 'Baixa' }[p] || 'Média'); }
+  // Remove words like "amanhã"/"hoje" keeping accents intact.
+  // Note: \b does not work after accented letters (ã is not a \w char), so we use unicode lookarounds.
+  function stripDateWords(text) {
+    return String(text || '')
+      .replace(/(^|[^\p{L}])(amanh[ãa]|hoje)(?=$|[^\p{L}])/giu, '$1')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
   function formatDateShort(isoDate) {
     if (!isoDate) return '';
     const d = new Date(isoDate + 'T00:00:00');
@@ -228,9 +255,14 @@
     return `${hh}:${mm}`;
   }
 
-  function saveState() {
+  const AUTO_BACKUP_LIMIT = 5;
+  const AUTO_BACKUP_MIN_MS = 5 * 60 * 1000;
+  const AUTO_BACKUP_MAX_MESSAGES = 120;
+
+  function saveState(opts = {}) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (!opts.skipAutoBackup) maybeCreateAutoBackup();
       return true;
     } catch (e) {
       try {
@@ -238,6 +270,120 @@
       } catch (_) { /* interface ainda não inicializada */ }
       return false;
     }
+  }
+
+  function getStateSnapshot() {
+    const snapshot = JSON.parse(JSON.stringify(state));
+    // keep backups small: don't duplicate the entire chat history
+    if (Array.isArray(snapshot.messages) && snapshot.messages.length > AUTO_BACKUP_MAX_MESSAGES) {
+      snapshot.messages = snapshot.messages.slice(0, AUTO_BACKUP_MAX_MESSAGES);
+    }
+    return snapshot;
+  }
+
+  function maybeCreateAutoBackup(force = false) {
+    try {
+      if (!state.settings.autoBackupEnabled && !force) return;
+      const now = Date.now();
+      const last = Date.parse(state.settings.lastAutoBackupAt || '') || 0;
+      if (!force && (now - last) < AUTO_BACKUP_MIN_MS) return;
+
+      // avoid storing backups inside backups
+      const snapshotState = getStateSnapshot();
+      snapshotState.autoBackups = [];
+      const entry = {
+        id: uid(),
+        time: new Date().toISOString(),
+        label: force ? 'Manual' : 'Automático',
+        size: JSON.stringify(snapshotState).length,
+        state: snapshotState
+      };
+      state.autoBackups = Array.isArray(state.autoBackups) ? state.autoBackups : [];
+      state.autoBackups.unshift(entry);
+      state.autoBackups = state.autoBackups.slice(0, AUTO_BACKUP_LIMIT);
+      state.settings.lastAutoBackupAt = entry.time;
+
+      // persist, dropping the oldest backup if storage is full
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (quota) {
+        state.autoBackups.pop();
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) { /* ignore */ }
+      }
+      if (typeof renderAutoBackups === 'function') renderAutoBackups();
+    } catch (e) { /* ignore */ }
+  }
+
+  function createManualSnapshot() {
+    maybeCreateAutoBackup(true);
+    // ensure persisted even if throttled logic changes
+    state.settings.lastAutoBackupAt = new Date().toISOString();
+    saveState({ skipAutoBackup: true });
+    renderAutoBackups();
+    showToast('Backup automático local criado.');
+  }
+
+  function restoreAutoBackup(id) {
+    const entry = (state.autoBackups || []).find(b => b.id === id);
+    if (!entry || !entry.state) { showToast('Backup não encontrado.'); return; }
+    if (!confirm('Restaurar este ponto de backup? Os dados atuais serão substituídos.')) return;
+    const keepBackups = (state.autoBackups || []).slice(0, AUTO_BACKUP_LIMIT);
+    const base = defaultState();
+    const parsed = entry.state;
+    state = {
+      ...base,
+      ...parsed,
+      settings: { ...base.settings, ...(parsed.settings || {}) },
+      messages: Array.isArray(parsed.messages) ? parsed.messages : [],
+      notes: Array.isArray(parsed.notes) ? parsed.notes : [],
+      tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
+      moods: Array.isArray(parsed.moods) ? parsed.moods : [],
+      favorites: Array.isArray(parsed.favorites) ? parsed.favorites : [],
+      reminders: Array.isArray(parsed.reminders) ? parsed.reminders : [],
+      customTags: Array.isArray(parsed.customTags) ? parsed.customTags : [],
+      autoBackups: keepBackups
+    };
+    saveState({ skipAutoBackup: true });
+    applyTheme(); applyFontSize(); applyAccent();
+    loadSettingsForm(); setGreeting(); renderMessages(); renderNotes(); renderTasks();
+    renderMoodHistory(); renderFavorites(); renderDailyAdvice(); renderHoroscope(state.settings.zodiac);
+    renderCustomTags(); renderAutoBackups();
+    showToast('Backup restaurado.');
+  }
+
+  function deleteAutoBackup(id) {
+    const entry = (state.autoBackups || []).find(b => b.id === id);
+    if (!entry) return;
+    if (!confirm('Excluir este ponto de backup?')) return;
+    state.autoBackups = state.autoBackups.filter(b => b.id !== id);
+    saveState({ skipAutoBackup: true });
+    renderAutoBackups();
+    showToast('Backup removido.');
+  }
+
+  // Reminds the user to export a backup from time to time
+  function checkBackupReminder() {
+    try {
+      if (!state.settings.backupReminderEnabled) return;
+      const days = parseInt(state.settings.backupReminderIntervalDays, 10) || 7;
+      const now = Date.now();
+      const lastExport = Date.parse(state.settings.lastExportAt || '') || 0;
+      const lastNag = Date.parse(state.settings.lastExportReminderAt || '') || 0;
+      const dueAt = lastExport + days * 24 * 60 * 60 * 1000;
+      if (now < dueAt) return;
+      // don't nag more than once per day
+      if (now - lastNag < 24 * 60 * 60 * 1000) return;
+
+      state.settings.lastExportReminderAt = new Date().toISOString();
+      saveState({ skipAutoBackup: true });
+      const msg = 'Faz tempo desde o seu último backup exportado. Vale exportar uma cópia dos seus dados 💾';
+      showToast(msg);
+      if (state.settings.notificationsEnabled && 'Notification' in window && Notification.permission === 'granted') {
+        try { new Notification('Luna', { body: msg, icon: 'icon-192.png' }); } catch (e) {}
+      }
+    } catch (e) { /* ignore */ }
   }
 
   function resetState() {
@@ -649,6 +795,41 @@
       return `Suas anotações mais recentes:\n\n${lines.join('\n')}`;
     }
 
+    // Tags / categorias personalizadas
+    if (n.includes('minhas tags') || n.includes('listar tags') || n.includes('minhas categorias')) {
+      const tags = state.customTags || [];
+      if (!tags.length) return 'Você ainda não tem tags personalizadas. Crie uma em **Configurações → Tags personalizadas**, ou digite: "criar tag trabalho".';
+      return `Suas tags:\n\n${tags.map(t => `- #${t}`).join('\n')}\n\nPara filtrar, use os seletores de tag nas abas "Anotações" e "Tarefas".`;
+    }
+    if (n.startsWith('criar tag ') || n.startsWith('nova tag ') || n.startsWith('adicionar tag ')) {
+      const q = extractAfter(text, ['criar tag', 'nova tag', 'adicionar tag']);
+      const tags = normalizeTagsInput(q);
+      if (!tags.length) return 'Digite o nome da tag. Ex.: "criar tag trabalho"';
+      ensureCustomTagsExist(tags);
+      saveState();
+      return `Tag${tags.length > 1 ? 's' : ''} criada${tags.length > 1 ? 's' : ''}: ${tags.map(t => '#'+t).join(', ')}. Ela já aparece como sugestão nas notas e tarefas.`;
+    }
+    if (n.startsWith('excluir tag ') || n.startsWith('apagar tag ') || n.startsWith('remover tag ')) {
+      const q = extractAfter(text, ['excluir tag', 'apagar tag', 'remover tag']);
+      const tag = normalizeTagsInput(q)[0];
+      if (!tag) return 'Informe a tag que deseja excluir. Ex.: "excluir tag trabalho"';
+      if (!(state.customTags || []).includes(tag)) return `Não encontrei a tag "#${tag}".`;
+      deleteCustomTag(tag);
+      return `Tag "#${tag}" excluída e removida das notas e tarefas.`;
+    }
+
+    // Backup
+    if (n.includes('exportar backup') || n === 'backup' || n.includes('fazer backup')) {
+      exportData();
+      return 'Backup exportado para os downloads do seu dispositivo. Guarde esse arquivo em um lugar seguro 💾';
+    }
+    if (n.includes('meus backups') || n.includes('pontos de restauracao')) {
+      const list = state.autoBackups || [];
+      if (!list.length) return 'Ainda não há backups automáticos locais. Eles são criados automaticamente conforme você usa o app.';
+      const lines = list.map(b => `- ${b.label} • ${formatDateTime(b.time)} • ${Math.max(1, Math.round((b.size||0)/1024))} KB`);
+      return `Seus pontos de restauração:\n\n${lines.join('\n')}\n\nRestaure ou exclua em **Configurações → Seus dados e backups**.`;
+    }
+
     // Create reminder (supports "amanhã às 8h")
     if (n.startsWith('lembrar') || n.startsWith('lembrete')) {
       const time = parseTimeFromText(n);
@@ -656,7 +837,7 @@
         let msg = text;
         const m = text.match(/^(?:lembrar(?:-me)?(?: de)?|lembrete(?: de)?)\s+(.+)$/i);
         if (m) msg = m[1];
-        msg = msg.replace(/\b(amanha|hoje)\b/ig,'').replace(/(?:as|às)?\s*\d{1,2}(?::|h)\d{0,2}\b/ig,'').replace(/\s+/g,' ').trim();
+        msg = stripDateWords(msg.replace(/(?:as|às)?\s*\d{1,2}(?::|h)\d{0,2}\b/ig,''));
         msg = msg.replace(/^(de\s+)/i,'').trim();
         if (!msg) msg = 'Seu lembrete da Luna';
         const date = parseDateFromText(n) || dayKey(new Date());
@@ -671,6 +852,7 @@
       const content = extractAfter(text, ['lembrar de','lembrar','lembrete de','lembrete']);
       if (content) {
         const note = { id: uid(), text: content, time: nowISO(), pinned:false, color:'default', tags: extractTags(content) };
+        ensureCustomTagsExist(note.tags);
         state.notes.unshift(note); saveState(); renderNotes();
         return `Anotei isso para você: "${content}". Se quiser um lembrete com horário, diga: "lembrar amanhã às 8h de ...".`;
       }
@@ -713,10 +895,13 @@
       if (content) {
         const priority = n.includes('alta prioridade') ? 'alta' : (n.includes('baixa prioridade') ? 'baixa' : 'media');
         const due = parseDateFromText(n);
-        const task = { id: uid(), text: content.replace(/\b(hoje|amanha)\b/ig,'').replace(/\b(alta|baixa|media)\s+prioridade\b/ig,'').trim(), done: false, time: nowISO(), priority, due };
+        const tags = extractTags(content);
+        const cleanText = stripDateWords(content.replace(/\b(alta|baixa|media)\s+prioridade\b/ig,''));
+        ensureCustomTagsExist(tags);
+        const task = { id: uid(), text: cleanText, done: false, time: nowISO(), priority, due, tags };
         state.tasks.unshift(task);
         saveState(); renderTasks();
-        return `Tarefa adicionada: "${task.text}"${due ? ` (prazo ${formatDateShort(due)})` : ''} [${priorityLabel(priority)}].`;
+        return `Tarefa adicionada: "${task.text}"${due ? ` (prazo ${formatDateShort(due)})` : ''} [${priorityLabel(priority)}]${tags.length ? ` #${tags.join(' #')}` : ''}.`;
       }
     }
 
@@ -725,6 +910,7 @@
       const content = extractAfter(text, ['anotar', 'anote', 'nota']);
       if (content) {
         const note = { id: uid(), text: content, time: nowISO(), pinned:false, color:'default', tags: extractTags(content) };
+        ensureCustomTagsExist(note.tags);
         state.notes.unshift(note);
         saveState(); renderNotes();
         return `Anotado! Salvei na aba "Anotações": "${content}"`;
@@ -759,7 +945,7 @@
 
     // Quick help
     if (n === 'ajuda' || n === 'comandos' || n.includes('o que voce pode fazer')) {
-      return `Aqui vai o que eu posso fazer:\n\n- **Conselhos**: "me dê um conselho de amor" (ou outro tema)\n- **Horóscopo**: "horóscopo de áries" / "meu horóscopo"\n- **Anotar**: "anotar comprar leite #casa"\n- **Tarefa**: "tarefa pagar conta amanhã alta prioridade"\n- **Listar**: "mostrar minhas tarefas" / "mostrar minhas anotações"\n- **Concluir/remover tarefa**: "concluir tarefa pagar" / "apagar tarefa pagar"\n- **Lembrete**: "lembrar amanhã às 8h de beber água"\n- **Conversa**: "limpar conversa"\n- **Salvar conselho**: "salvar esse conselho"\n- **Seu nome/tom**: "meu nome é Ana" / "tom direto"\n- **Respiração**: "fazer exercício de respiração"`;
+      return `Aqui vai o que eu posso fazer:\n\n- **Conselhos**: "me dê um conselho de amor" (ou outro tema)\n- **Horóscopo**: "horóscopo de áries" / "meu horóscopo"\n- **Anotar**: "anotar comprar leite #casa"\n- **Tarefa**: "tarefa pagar conta amanhã alta prioridade"\n- **Listar**: "mostrar minhas tarefas" / "mostrar minhas anotações"\n- **Concluir/remover tarefa**: "concluir tarefa pagar" / "apagar tarefa pagar"\n- **Lembrete**: "lembrar amanhã às 8h de beber água"\n- **Tags**: "minhas tags" / "criar tag trabalho" / "excluir tag trabalho"\n- **Backup**: "exportar backup" / "meus backups"\n- **Conversa**: "limpar conversa"\n- **Salvar conselho**: "salvar esse conselho"\n- **Seu nome/tom**: "meu nome é Ana" / "tom direto"\n- **Respiração**: "fazer exercício de respiração"`;
     }
 
     // Save advice
@@ -826,6 +1012,7 @@
   const noteSearchInput = $('#noteSearchInput');
   const noteFilterSelect = $('#noteFilterSelect');
   const noteTagFilterInput = $('#noteTagFilterInput');
+  const noteTagFilterSelect = $('#noteTagFilterSelect');
   const noteColorSelect = $('#noteColorSelect');
   const noteTagsInput = $('#noteTagsInput');
 
@@ -837,9 +1024,11 @@
   const clearDoneTasksBtn = $('#clearDoneTasksBtn');
   const taskPrioritySelect = $('#taskPrioritySelect');
   const taskDueInput = $('#taskDueInput');
+  const taskTagsInput = $('#taskTagsInput');
   const taskStatusFilter = $('#taskStatusFilter');
   const taskPriorityFilter = $('#taskPriorityFilter');
   const taskSortSelect = $('#taskSortSelect');
+  const taskTagFilterSelect = $('#taskTagFilterSelect');
 
   const moodCards = $$('.mood-card[data-mood]');
   const moodResponseText = $('#moodResponseText');
@@ -881,6 +1070,14 @@
   const onboardingSign = $('#onboardingSign');
   const onboardingSaveBtn = $('#onboardingSaveBtn');
   const onboardingSkipBtn = $('#onboardingSkipBtn');
+  const newTagInput = $('#newTagInput');
+  const addCustomTagBtn = $('#addCustomTagBtn');
+  const customTagsList = $('#customTagsList');
+  const createSnapshotBtn = $('#createSnapshotBtn');
+  const autoBackupsList = $('#autoBackupsList');
+  const lastExportInfo = $('#lastExportInfo');
+  const backupReminderToggle = $('#backupReminderToggle');
+  const backupReminderIntervalSelect = $('#backupReminderIntervalSelect');
 
   const toastEl = $('#toast');
 
@@ -919,7 +1116,13 @@
 
   function scrollChatToBottom(smooth = true) {
     requestAnimationFrame(() => {
-      chatMessages.scrollTo({ top: chatMessages.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+      try {
+        if (typeof chatMessages.scrollTo === 'function') {
+          chatMessages.scrollTo({ top: chatMessages.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+        } else {
+          chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+      } catch (e) { /* ignore */ }
     });
   }
 
@@ -1475,8 +1678,10 @@
     const q = normalize(noteSearchInput ? noteSearchInput.value : '');
     const filter = noteFilterSelect ? noteFilterSelect.value : 'all';
     const tagFilter = normalize(noteTagFilterInput ? noteTagFilterInput.value : '').replace(/^#/, '');
+    const tagSelect = noteTagFilterSelect ? noteTagFilterSelect.value : '';
     let list = state.notes.slice();
     if (filter === 'pinned') list = list.filter(n => n.pinned);
+    if (tagSelect) list = list.filter(n => (n.tags||[]).includes(tagSelect));
     if (tagFilter) list = list.filter(n => (n.tags||[]).some(t => normalize(t).includes(tagFilter)) || normalize(n.text).includes(tagFilter));
     if (q) list = list.filter(n => normalize(n.text).includes(q) || (n.tags||[]).some(t => normalize(t).includes(q)));
     list.sort((a,b) => (b.pinned?1:0)-(a.pinned?1:0) || new Date(b.time)-new Date(a.time));
@@ -1552,6 +1757,7 @@
     const tags = normalizeTagsInput(noteTagsInput ? noteTagsInput.value : '');
     const color = noteColorSelect ? noteColorSelect.value : 'default';
     const mergedTags = Array.from(new Set([...tags, ...extractTags(text)])).slice(0,8);
+    ensureCustomTagsExist(mergedTags);
     const note = { id: uid(), text, time: nowISO(), pinned:false, color: color || 'default', tags: mergedTags };
     state.notes.unshift(note);
     saveState();
@@ -1573,12 +1779,14 @@
     const status = taskStatusFilter ? taskStatusFilter.value : 'all';
     const prioFilter = taskPriorityFilter ? taskPriorityFilter.value : 'all';
     const sort = taskSortSelect ? taskSortSelect.value : 'created';
+    const tagFilter = taskTagFilterSelect ? taskTagFilterSelect.value : '';
 
     let list = state.tasks.filter(t => {
-      if (q && !normalize(t.text).includes(q)) return false;
+      if (q && !normalize(t.text).includes(q) && !(t.tags || []).some(tag => normalize(tag).includes(q))) return false;
       if (status === 'pending' && t.done) return false;
       if (status === 'done' && !t.done) return false;
       if (prioFilter !== 'all' && (t.priority || 'media') !== prioFilter) return false;
+      if (tagFilter && !(t.tags || []).includes(tagFilter)) return false;
       return true;
     });
 
@@ -1601,6 +1809,8 @@
       item.className = `task-item ${task.done ? 'done' : ''}`;
       const prio = task.priority || 'media';
       const dueBadge = task.due ? `<span class="badge ${isOverdue(task.due, task.done) ? 'overdue' : (isDueSoon(task.due, task.done) ? 'due-soon' : '')}">📅 ${escapeHtml(formatDateShort(task.due))}${isOverdue(task.due, task.done) ? ' (atrasada)' : ''}</span>` : '';
+      const tags = Array.isArray(task.tags) ? task.tags : [];
+      const tagsHtml = tags.length ? `<div class="task-tags">${tags.map(t => `<button class="note-tag task-tag" data-tag="${escapeHtml(t)}">#${escapeHtml(t)}</button>`).join('')}</div>` : '';
       item.innerHTML = `
         <input class="task-check" type="checkbox" ${task.done ? 'checked' : ''} aria-label="Marcar tarefa">
         <div class="task-main">
@@ -1609,6 +1819,7 @@
             <span class="badge priority-${escapeHtml(prio)}">${priorityLabel(prio)}</span>
             ${dueBadge}
           </div>
+          ${tagsHtml}
         </div>
         <div class="task-actions">
           <button class="small-icon-btn" data-action="edit" title="Editar" aria-label="Editar tarefa">
@@ -1642,11 +1853,16 @@
           else if (isValidDateStr(nd)) task.due = nd;
           else showToast('Prazo inválido. Use o formato AAAA-MM-DD.');
         }
+        const tg = prompt('Tags (separadas por vírgula):', (task.tags||[]).join(', '));
+        if (tg !== null) { task.tags = normalizeTagsInput(tg); ensureCustomTagsExist(task.tags); }
         saveState(); renderTasks(); showToast('Tarefa atualizada.');
       });
       item.querySelector('.task-delete').addEventListener('click', () => {
         state.tasks = state.tasks.filter(t => t.id !== task.id);
         saveState(); renderTasks();
+      });
+      item.querySelectorAll('.task-tag').forEach(btn => {
+        btn.addEventListener('click', () => { if (taskSearchInput) taskSearchInput.value = btn.dataset.tag || ''; renderTasks(); });
       });
       tasksList.appendChild(item);
     });
@@ -1665,11 +1881,14 @@
     if (!text) { showToast('Escreva uma tarefa primeiro.'); return; }
     const priority = taskPrioritySelect ? taskPrioritySelect.value : 'media';
     const due = taskDueInput ? taskDueInput.value : '';
-    state.tasks.unshift({ id: uid(), text, done: false, time: nowISO(), priority: priority || 'media', due: due || '' });
+    const tags = normalizeTagsInput(taskTagsInput ? taskTagsInput.value : '');
+    ensureCustomTagsExist(tags);
+    state.tasks.unshift({ id: uid(), text, done: false, time: nowISO(), priority: priority || 'media', due: due || '', tags });
     saveState();
     taskInput.value = '';
     if (taskDueInput) taskDueInput.value = '';
     if (taskPrioritySelect) taskPrioritySelect.value = 'media';
+    if (taskTagsInput) taskTagsInput.value = '';
     renderTasks();
     showToast('Tarefa adicionada.');
   }
@@ -1980,7 +2199,13 @@
     if (ttsToggle) ttsToggle.checked = !!state.settings.tts;
     const notifToggle = document.getElementById('notifToggle');
     if (notifToggle) notifToggle.checked = !!state.settings.notificationsEnabled;
+    const autoBackupToggle = document.getElementById('autoBackupToggle');
+    if (autoBackupToggle) autoBackupToggle.checked = state.settings.autoBackupEnabled !== false;
+    if (backupReminderToggle) backupReminderToggle.checked = state.settings.backupReminderEnabled !== false;
+    if (backupReminderIntervalSelect) backupReminderIntervalSelect.value = String(state.settings.backupReminderIntervalDays || 7);
     renderRemindersSettings();
+    renderCustomTags();
+    renderAutoBackups();
   }
 
   function saveSettings() {
@@ -1995,15 +2220,144 @@
     if (ttsToggle) state.settings.tts = ttsToggle.checked;
     const notifToggle = document.getElementById('notifToggle');
     if (notifToggle) state.settings.notificationsEnabled = notifToggle.checked;
+    const autoBackupToggle = document.getElementById('autoBackupToggle');
+    if (autoBackupToggle) state.settings.autoBackupEnabled = autoBackupToggle.checked;
+    if (backupReminderToggle) state.settings.backupReminderEnabled = backupReminderToggle.checked;
+    if (backupReminderIntervalSelect) state.settings.backupReminderIntervalDays = parseInt(backupReminderIntervalSelect.value, 10) || 7;
     saveState();
     applyTheme();
     applyFontSize();
     applyAccent();
     setGreeting();
+    renderCustomTags();
+    renderAutoBackups();
     showToast('Configurações salvas.');
     if (state.settings.notificationsEnabled) ensureNotificationPermission(false);
   }
 
+
+  function ensureCustomTagsExist(tags) {
+    const list = Array.isArray(tags) ? tags : [];
+    if (!state.customTags) state.customTags = [];
+    let changed = false;
+    list.forEach(t => {
+      const n = normalize(t).replace(/^#/, '');
+      if (!n) return;
+      if (!state.customTags.includes(n)) { state.customTags.push(n); changed = true; }
+    });
+    if (changed) {
+      state.customTags = normalizeTagsInput(state.customTags.join(','));
+      renderTagsDatalist();
+      renderCustomTags();
+    }
+  }
+
+  function renderTagsDatalist() {
+    const dl = document.getElementById('customTagsDatalist');
+    if (dl) {
+      dl.innerHTML = (state.customTags || []).map(t => `<option value="${escapeHtml(t)}"></option>`).join('');
+    }
+    // populate the tag filter dropdowns (notes + tasks)
+    const tags = state.customTags || [];
+    const fill = (select, label) => {
+      if (!select) return;
+      const current = select.value;
+      select.innerHTML = `<option value="">${label}</option>` +
+        tags.map(t => `<option value="${escapeHtml(t)}">#${escapeHtml(t)}</option>`).join('');
+      if (tags.includes(current)) select.value = current;
+    };
+    fill(noteTagFilterSelect, 'Todas as tags');
+    fill(taskTagFilterSelect, 'Todas as tags');
+  }
+
+  function renderCustomTags() {
+    if (!customTagsList) { renderTagsDatalist(); return; }
+    const tags = state.customTags || [];
+    if (!tags.length) {
+      customTagsList.innerHTML = '<p class="empty-state" style="margin-top:10px;">Nenhuma tag personalizada ainda.</p>';
+      renderTagsDatalist();
+      return;
+    }
+    customTagsList.innerHTML = tags.map(t => `
+      <span class="tag-pill">
+        <span>#${escapeHtml(t)}</span>
+        <button class="tag-pill-btn" data-action="rename" data-tag="${escapeHtml(t)}" title="Renomear">✏️</button>
+        <button class="tag-pill-btn danger" data-action="delete" data-tag="${escapeHtml(t)}" title="Excluir">×</button>
+      </span>
+    `).join('');
+    customTagsList.querySelectorAll('[data-action="rename"]').forEach(btn => {
+      btn.addEventListener('click', () => renameCustomTag(btn.dataset.tag));
+    });
+    customTagsList.querySelectorAll('[data-action="delete"]').forEach(btn => {
+      btn.addEventListener('click', () => deleteCustomTag(btn.dataset.tag));
+    });
+    renderTagsDatalist();
+  }
+
+  function addCustomTagFromInput() {
+    if (!newTagInput) return;
+    const tags = normalizeTagsInput(newTagInput.value);
+    if (!tags.length) { showToast('Digite uma tag válida.'); return; }
+    const before = (state.customTags || []).length;
+    ensureCustomTagsExist(tags);
+    if ((state.customTags || []).length === before) showToast('Essa tag já existe.');
+    else { saveState({ skipAutoBackup: true }); showToast('Tag adicionada.'); }
+    newTagInput.value = '';
+    renderCustomTags();
+  }
+
+  function renameCustomTag(oldTag) {
+    const next = prompt('Renomear tag:', oldTag);
+    if (next === null) return;
+    const normalized = normalizeTagsInput(next)[0];
+    if (!normalized) { showToast('Nome de tag inválido.'); return; }
+    if (normalized === oldTag) return;
+    if ((state.customTags || []).includes(normalized)) { showToast('Já existe uma tag com esse nome.'); return; }
+    state.customTags = (state.customTags || []).map(t => t === oldTag ? normalized : t);
+    state.notes.forEach(n => { n.tags = Array.from(new Set((n.tags||[]).map(t => t === oldTag ? normalized : t))); });
+    state.tasks.forEach(t => { t.tags = Array.from(new Set((t.tags||[]).map(t => t === oldTag ? normalized : t))); });
+    saveState(); renderCustomTags(); renderNotes(); renderTasks(); showToast('Tag renomeada.');
+  }
+
+  function deleteCustomTag(tag) {
+    if (!confirm(`Excluir a tag "#${tag}"? Ela será removida das notas e tarefas.`)) return;
+    state.customTags = (state.customTags || []).filter(t => t !== tag);
+    state.notes.forEach(n => { n.tags = (n.tags||[]).filter(t => t !== tag); });
+    state.tasks.forEach(t => { t.tags = (t.tags||[]).filter(t => t !== tag); });
+    saveState(); renderCustomTags(); renderNotes(); renderTasks(); showToast('Tag excluída.');
+  }
+
+  function renderAutoBackups() {
+    if (lastExportInfo) {
+      const last = state.settings.lastExportAt;
+      const next = state.settings.backupReminderEnabled
+        ? (state.settings.backupReminderIntervalDays || 7)
+        : 0;
+      lastExportInfo.textContent = last
+        ? `Último backup exportado: ${formatDateTime(last)}${next ? ` • próximo lembrete em ${next} dia(s)` : ''}`
+        : 'Nenhum backup exportado ainda. Exports manuais são recomendados de tempos em tempos.';
+    }
+    if (!autoBackupsList) return;
+    const list = state.autoBackups || [];
+    if (!list.length) {
+      autoBackupsList.innerHTML = '<p class="empty-state">Nenhum backup automático local ainda.</p>';
+      return;
+    }
+    autoBackupsList.innerHTML = list.map(b => `
+      <div class="backup-item">
+        <div class="backup-main">
+          <div class="backup-title">${escapeHtml(b.label || 'Backup')} • ${escapeHtml(formatDateTime(b.time))}</div>
+          <div class="backup-meta">${Math.max(1, Math.round((b.size||0)/1024))} KB</div>
+        </div>
+        <div class="backup-actions">
+          <button class="btn ghost small" data-action="restore" data-id="${escapeHtml(b.id)}">Restaurar</button>
+          <button class="btn ghost small danger" data-action="delete" data-id="${escapeHtml(b.id)}">Excluir</button>
+        </div>
+      </div>
+    `).join('');
+    autoBackupsList.querySelectorAll('[data-action="restore"]').forEach(btn => btn.addEventListener('click', () => restoreAutoBackup(btn.dataset.id)));
+    autoBackupsList.querySelectorAll('[data-action="delete"]').forEach(btn => btn.addEventListener('click', () => deleteAutoBackup(btn.dataset.id)));
+  }
   function handleReset() {
     if (!confirm('Tem certeza que deseja apagar TODOS os dados da Luna (conversas, anotações, tarefas, humor e configurações)? Essa ação não pode ser desfeita.')) return;
     resetState();
@@ -2019,6 +2373,10 @@
     renderFavorites();
     renderDailyAdvice();
     renderHoroscope(state.settings.zodiac);
+    renderRemindersSettings();
+    renderCustomTags();
+    renderAutoBackups();
+    maybeShowOnboarding(true);
     showToast('Todos os dados foram apagados.');
   }
 
@@ -2034,6 +2392,9 @@
       a.click();
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 2000);
+      state.settings.lastExportAt = new Date().toISOString();
+      saveState({ skipAutoBackup: true });
+      renderAutoBackups();
       showToast('Backup exportado.');
     } catch (e) {
       showToast('Não foi possível exportar o backup.');
@@ -2058,9 +2419,12 @@
           settings: { ...base.settings, ...(parsed.settings || {}) },
           messages: cleanItems(parsed.messages),
           notes: cleanItems(parsed.notes),
-          tasks: cleanItems(parsed.tasks),
+          tasks: cleanItems(parsed.tasks).map(t => ({ ...t, tags: Array.isArray(t.tags) ? t.tags : [], priority: t.priority || 'media', due: t.due || '', done: !!t.done })),
           moods: cleanItems(parsed.moods),
           favorites: cleanItems(parsed.favorites),
+          reminders: Array.isArray(parsed.reminders) ? parsed.reminders : base.reminders,
+          customTags: Array.isArray(parsed.customTags) ? normalizeTagsInput(parsed.customTags.join(',')) : base.customTags,
+          autoBackups: Array.isArray(parsed.autoBackups) ? parsed.autoBackups.slice(0, 10) : base.autoBackups,
           dailyAdvice: (parsed.dailyAdvice && typeof parsed.dailyAdvice === 'object') ? parsed.dailyAdvice : base.dailyAdvice
         };
         saveState();
@@ -2076,6 +2440,8 @@
         renderFavorites();
         renderDailyAdvice();
         renderHoroscope(state.settings.zodiac);
+        renderCustomTags();
+        renderAutoBackups();
         showToast('Backup importado com sucesso.');
       } catch (e) {
         showToast('Arquivo de backup inválido.');
@@ -2281,6 +2647,7 @@
     if (noteSearchInput) noteSearchInput.addEventListener('input', renderNotes);
     if (noteFilterSelect) noteFilterSelect.addEventListener('change', renderNotes);
     if (noteTagFilterInput) noteTagFilterInput.addEventListener('input', renderNotes);
+    if (noteTagFilterSelect) noteTagFilterSelect.addEventListener('change', renderNotes);
 
     // Tasks
     addTaskBtn.addEventListener('click', addTask);
@@ -2294,6 +2661,7 @@
     if (taskStatusFilter) taskStatusFilter.addEventListener('change', renderTasks);
     if (taskPriorityFilter) taskPriorityFilter.addEventListener('change', renderTasks);
     if (taskSortSelect) taskSortSelect.addEventListener('change', renderTasks);
+    if (taskTagFilterSelect) taskTagFilterSelect.addEventListener('change', renderTasks);
     if (clearDoneTasksBtn) clearDoneTasksBtn.addEventListener('click', clearDoneTasks);
 
     // Mood
@@ -2335,6 +2703,9 @@
     if (onboardingSkipBtn) onboardingSkipBtn.addEventListener('click', () => { closeOnboarding(true); showToast('Você pode personalizar depois nas Configurações.'); });
     if (installAppBtn) installAppBtn.addEventListener('click', triggerInstall);
     if (installAppBtnSettings) installAppBtnSettings.addEventListener('click', triggerInstall);
+    if (addCustomTagBtn) addCustomTagBtn.addEventListener('click', addCustomTagFromInput);
+    if (newTagInput) newTagInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addCustomTagFromInput(); } });
+    if (createSnapshotBtn) createSnapshotBtn.addEventListener('click', createManualSnapshot);
 
     // Close sidebar on ESC
     document.addEventListener('keydown', (e) => {
@@ -2467,6 +2838,8 @@
     renderTasks();
     renderMoodHistory();
     renderFavorites();
+    renderCustomTags();
+    renderAutoBackups();
     showAdvice(null);
     bindEvents();
     setupVoice();
@@ -2475,6 +2848,7 @@
     if (appVersionLabel) appVersionLabel.textContent = APP_VERSION;
     renderHoroscope(state.settings.zodiac);
     setTimeout(() => { checkForUpdates(false); }, 1200);
+    setTimeout(() => { checkBackupReminder(); }, 2500);
     startReminderLoop();
     maybeShowOnboarding(false);
   }

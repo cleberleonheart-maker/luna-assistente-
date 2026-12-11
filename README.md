@@ -6,12 +6,14 @@ Assistente virtual completa (em português) com conversa, conselhos, anotações
 - **Conversa**: chat com a Luna, que responde perguntas, dá orientações e entende comandos em linguagem natural.
 - **Conselhos**: conselhos por 12 temas (amor, ansiedade, motivação, relacionamentos, família, estudos, trabalho, finanças, saúde, vida, autoestima e organização) + favoritos, cópia e compartilhamento.
 - **Anotações**: fixar, tags (`#tag`), cores, busca, filtro por tag e por fixadas, editar, copiar e excluir.
-- **Tarefas**: prioridade (alta/média/baixa), prazo, busca, filtros (status e prioridade), ordenação (recentes, prazo, prioridade) e limpeza das concluídas.
+- **Tarefas**: prioridade (alta/média/baixa), prazo, tags, busca, filtros (status, prioridade e tag), ordenação (recentes, prazo, prioridade) e limpeza das concluídas.
 - **Lembretes**: vários lembretes com horário/data, ativação individual e aviso na tela (e notificação do navegador, se você permitir).
 - **Meu humor**: registro do dia, mensagem de apoio, gráfico dos últimos 7 dias e histórico recente.
 - **Horóscopo**: mensagem do dia por signo, cor/número/clima do dia e compatibilidade entre dois signos.
 - **Personalização**: nome, tom da assistente (amigável/direta/motivacional), tema claro/escuro, tamanho do texto, cor de destaque e voz (TTS).
 - **Onboarding**: primeiro uso com nome e signo, editável depois em Configurações.
+- **Tags personalizadas**: crie, renome e exclua tags; elas valem para notas e tarefas e alimentam os filtros e as sugestões.
+- **Backup automático local**: pontos de restauração automáticos (até 5) que você pode criar na hora, restaurar ou excluir; a Luna também lembra de exportar uma cópia.
 - **Seus dados**: exportar/importar backup em JSON, verificar atualizações e apagar tudo.
 - **PWA**: instalável, funciona offline (service worker) e com avatar próprio em SVG.
 
@@ -23,6 +25,8 @@ Assistente virtual completa (em português) com conversa, conselhos, anotações
 | Tarefa | "tarefa pagar conta amanhã alta prioridade" |
 | Lembrete | "lembrar amanhã às 8h de beber água" |
 | Listar | "mostrar minhas tarefas" / "mostrar minhas anotações" |
+| Tags | "minhas tags" / "criar tag trabalho" / "excluir tag trabalho" |
+| Backup | "exportar backup" / "meus backups" |
 | Concluir/remover | "concluir tarefa pagar" / "apagar tarefa pagar" |
 | Salvar conselho | "salvar esse conselho" |
 | Horóscopo | "horóscopo de áries" / "meu horóscopo" |

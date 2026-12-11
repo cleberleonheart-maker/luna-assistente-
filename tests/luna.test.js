@@ -311,3 +311,126 @@ test('interface: notas, tarefas, humor, horóscopo e configurações', async (t)
   assert.equal(getState(w).settings.userName, 'Júlia');
   assert.ok(doc.body.classList.contains('light'));
 });
+
+test('backup automático local cria, restaura e exclui pontos de restauração', async (t) => {
+  const w = await ready(t);
+  const doc = w.document;
+  doc.querySelector('.nav-item[data-view="notes"]').click();
+  doc.querySelector('#noteInput').value = 'nota importante';
+  doc.querySelector('#addNoteBtn').click();
+  await sleep(80);
+
+  doc.querySelector('.nav-item[data-view="settings"]').click();
+  await sleep(60);
+  doc.querySelector('#createSnapshotBtn').click();
+  await sleep(80);
+
+  let state = getState(w);
+  assert.ok(Array.isArray(state.autoBackups));
+  assert.ok(state.autoBackups.length >= 1, 'deve existir um ponto de restauração');
+  assert.equal(doc.querySelectorAll('#autoBackupsList .backup-item').length, state.autoBackups.length);
+
+  // apaga a nota e restaura o ponto criado
+  doc.querySelector('.nav-item[data-view="notes"]').click();
+  await sleep(60);
+  doc.querySelector('#notesList [data-action="delete"]').click();
+  await sleep(80);
+  assert.equal(getState(w).notes.length, 0);
+
+  doc.querySelector('.nav-item[data-view="settings"]').click();
+  await sleep(60);
+  doc.querySelector('#autoBackupsList [data-action="restore"]').click();
+  await sleep(150);
+  state = getState(w);
+  assert.ok(state.notes.some((n) => n.text.includes('nota importante')), 'nota deve voltar após restaurar');
+
+  // exclui o ponto de restauração
+  const before = state.autoBackups.length;
+  doc.querySelector('#autoBackupsList [data-action="delete"]').click();
+  await sleep(80);
+  assert.equal(getState(w).autoBackups.length, before - 1);
+});
+
+test('tags personalizadas: criar, renomear, excluir e filtrar notas e tarefas', async (t) => {
+  const w = await ready(t);
+  const doc = w.document;
+  w.prompt = () => 'carreira';
+
+  doc.querySelector('.nav-item[data-view="settings"]').click();
+  await sleep(60);
+  doc.querySelector('#newTagInput').value = 'trabalho';
+  doc.querySelector('#addCustomTagBtn').click();
+  await sleep(80);
+  assert.ok(getState(w).customTags.includes('trabalho'));
+
+  // renomear
+  doc.querySelector('#customTagsList [data-action="rename"]').click();
+  await sleep(80);
+  assert.ok(getState(w).customTags.includes('carreira'));
+  assert.ok(!getState(w).customTags.includes('trabalho'));
+
+  // nota com tag
+  doc.querySelector('.nav-item[data-view="notes"]').click();
+  await sleep(60);
+  doc.querySelector('#noteInput').value = 'reunião #carreira';
+  doc.querySelector('#addNoteBtn').click();
+  await sleep(80);
+  assert.equal(doc.querySelectorAll('#notesList .note-card').length, 1);
+  assert.ok(doc.querySelectorAll('#notesList .note-tag').length >= 1);
+
+  // filtro por tag nas notas
+  const noteTagFilter = doc.querySelector('#noteTagFilterSelect');
+  assert.ok([...noteTagFilter.options].some((o) => o.value === 'carreira'));
+  noteTagFilter.value = 'carreira';
+  noteTagFilter.dispatchEvent(new w.Event('change'));
+  await sleep(50);
+  assert.equal(doc.querySelectorAll('#notesList .note-card').length, 1);
+  noteTagFilter.value = '';
+  noteTagFilter.dispatchEvent(new w.Event('change'));
+
+  // tarefa com tag
+  doc.querySelector('.nav-item[data-view="tasks"]').click();
+  await sleep(60);
+  doc.querySelector('#taskInput').value = 'relatório';
+  doc.querySelector('#taskTagsInput').value = 'carreira';
+  doc.querySelector('#addTaskBtn').click();
+  await sleep(80);
+  assert.ok(doc.querySelector('#tasksList .task-tag'));
+  const taskTagFilter = doc.querySelector('#taskTagFilterSelect');
+  taskTagFilter.value = 'carreira';
+  taskTagFilter.dispatchEvent(new w.Event('change'));
+  await sleep(50);
+  assert.equal(doc.querySelectorAll('#tasksList .task-item').length, 1);
+
+  // excluir tag remove das notas e tarefas
+  doc.querySelector('.nav-item[data-view="settings"]').click();
+  await sleep(60);
+  doc.querySelector('#customTagsList [data-action="delete"]').click();
+  await sleep(80);
+  const state = getState(w);
+  assert.ok(!state.customTags.includes('carreira'));
+  assert.equal(state.notes.find((n) => n.text.includes('reunião')).tags.length, 0);
+  assert.equal(state.tasks.find((t) => t.text.includes('relatório')).tags.length, 0);
+});
+
+test('chat cria tags, lista backups e cria lembrete com data em linguagem natural', async (t) => {
+  const w = await ready(t);
+  let r = await ask(w, 'criar tag saude');
+  assert.match(r, /criada/i);
+  assert.ok(getState(w).customTags.includes('saude'));
+
+  r = await ask(w, 'minhas tags');
+  assert.match(r, /saude/);
+
+  r = await ask(w, 'meus backups');
+  assert.match(r, /restaura/i);
+
+  r = await ask(w, 'lembrar amanhã às 8h de beber água');
+  assert.match(r, /Lembrete criado/);
+  const rem = getState(w).reminders[0];
+  assert.equal(rem.time, '08:00');
+  assert.equal(rem.text, 'beber água');
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  assert.equal(rem.date, tomorrow.toISOString().slice(0, 10));
+});

@@ -1,6 +1,6 @@
 {
-  "version": "1.4.3",
+  "version": "1.5.0",
   "name": "Luna",
-  "releaseNotes": "APK oficial agora é uma casca que carrega a PWA publicada: as atualizações chegam sozinhas no celular, sem baixar APK a cada versão. Corrige também o conflito de assinatura do pacote na instalação do APK.",
+  "releaseNotes": "Backup automático local com pontos de restauração (criar, restaurar e excluir), lembrete para exportar backup, tags personalizadas para notas e tarefas (criar, renomear, excluir) com filtros por tag, tags em tarefas, e novos comandos de chat para tags e backup.",
   "releaseUrl": "https://github.com/cleberleonheart-maker/luna-assistente-/releases/latest"
 }
