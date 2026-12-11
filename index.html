@@ -497,6 +497,21 @@
               <div id="remindersList" class="reminders-list"></div>
             </div>
 
+            <div class="reminders-block push-block">
+              <div class="reminders-head">
+                <div>
+                  <label class="field-label">Notificações push (celular)</label>
+                  <p class="field-hint">Receba os lembretes mesmo com o app fechado. No Android, use o Chrome e instale a Luna na tela inicial para o push funcionar.</p>
+                </div>
+              </div>
+              <p class="field-hint" id="pushStatus">Verificando suporte a push...</p>
+              <div class="form-actions">
+                <button class="btn primary" id="pushEnableBtn" type="button" style="display:none">Ativar push</button>
+                <button class="btn ghost" id="pushDisableBtn" type="button" style="display:none">Desativar</button>
+                <button class="btn ghost" id="pushTestBtn" type="button" style="display:none">Enviar notificação de teste</button>
+              </div>
+            </div>
+
             <div class="form-actions">
               <button class="btn primary" id="saveSettingsBtn">Salvar configurações</button>
             </div>
@@ -570,7 +585,7 @@
           <div class="card settings-card">
             <h3 class="card-title">Sobre a Luna</h3>
             <p class="about-text">Luna é uma assistente virtual feita para te acompanhar no dia a dia. Ela conversa, dá conselhos, ajuda a organizar tarefas e anotações, e guarda tudo localmente no seu aparelho.</p>
-            <p class="about-text muted">Versão <span id="appVersionLabel">1.5.0</span> • Funciona offline • Seus dados ficam só com você.</p>
+            <p class="about-text muted">Versão <span id="appVersionLabel">1.6.0</span> • Funciona offline • Seus dados ficam só com você.</p>
             <div class="update-row">
               <button class="btn ghost" id="checkUpdateBtn">Verificar atualizações</button>
               <span class="update-status" id="updateStatus"></span>

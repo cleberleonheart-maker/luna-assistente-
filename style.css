@@ -1344,6 +1344,13 @@ body.light .daily-card { background: rgba(246, 211, 101, 0.16); }
 .reminder-toggle { margin-top:2px; }
 .reminder-empty { margin:0; }
 
+/* Push notifications */
+.push-block { margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--border); }
+.push-status-ok { color: var(--success, #4ade80); }
+.push-status-warn { color: var(--warning, #fbbf24); }
+.push-status-error { color: var(--danger, #f87171); }
+.push-status-idle { color: var(--text-muted); }
+
 /* Onboarding modal */
 .modal-overlay { position:fixed; inset:0; background: rgba(10,8,20,0.6); display:flex; align-items:center; justify-content:center; padding:20px; z-index: 1000; }
 .modal-card { width:min(520px, 100%); background: var(--bg-elev); border:1px solid var(--border); border-radius: 20px; padding: 24px; box-shadow: var(--shadow); }

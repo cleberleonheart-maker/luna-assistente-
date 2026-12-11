@@ -42,7 +42,7 @@ mkdir -p "$OUT_DIR/classes" "$OUT_DIR/assets" "$OUT_DIR/compiled"
 
 echo "==> Copiando a PWA para assets/ (fallback offline)"
 for f in index.html app.js style.css manifest.json sw.js version.json \
-         icon-192.png icon-512.png avatar-luna.svg; do
+         push-config.json icon-192.png icon-512.png avatar-luna.svg; do
   cp "$APP_SRC/$f" "$OUT_DIR/assets/$f"
 done
 

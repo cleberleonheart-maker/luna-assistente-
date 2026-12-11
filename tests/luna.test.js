@@ -434,3 +434,34 @@ test('chat cria tags, lista backups e cria lembrete com data em linguagem natura
   tomorrow.setDate(tomorrow.getDate() + 1);
   assert.equal(rem.date, tomorrow.toISOString().slice(0, 10));
 });
+
+test('chat indica música de alto astral aleatória', async (t) => {
+  const w = await ready(t);
+  const r = await ask(w, 'indique uma música de alto astral');
+  assert.match(r, /🎵/);
+  assert.match(r, /—\s/); // "Título — Artista"
+  assert.match(r, /alto astral|mpb|soul|samba|pagode|bossa|tropical|brasil|sertanejo|forro|pop/i);
+});
+
+test('chat responde "música do dia" com a mesma música o dia todo', async (t) => {
+  const w = await ready(t);
+  const r1 = await ask(w, 'música do dia');
+  assert.match(r1, /Música do dia/);
+  const r2 = await ask(w, 'música do dia');
+  assert.equal(r2.trim(), r1.trim(), 'a música do dia deve ser estável');
+});
+
+test('chat indica música a partir de pedidos genéricos', async (t) => {
+  const w = await ready(t);
+  for (const frase of ['indique uma música', 'recomenda uma música', 'toca uma música']) {
+    const r = await ask(w, frase);
+    assert.match(r, /🎵/, `deveria responder com música para: ${frase}`);
+  }
+});
+
+test('a ajuda do chat lista o comando de música', async (t) => {
+  const w = await ready(t);
+  const r = await ask(w, 'ajuda');
+  assert.match(r, /música/i);
+  assert.match(r, /música do dia/i);
+});

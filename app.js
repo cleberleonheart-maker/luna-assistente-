@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '1.5.0';
+  const APP_VERSION = '1.6.0';
   const REPO_RELEASES_URL = 'https://github.com/cleberleonheart-maker/luna-assistente-/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/cleberleonheart-maker/luna-assistente-/releases/latest';
 
@@ -74,6 +74,9 @@
       fontSize: 'normal', // small | normal | large
       accent: 'roxo', // roxo | azul | verde | rosa
       notificationsEnabled: false,
+      pushEnabled: false,
+      pushDeviceId: '',
+      pushEndpoint: '',
       onboarded: false,
       autoBackupEnabled: true,
       backupReminderEnabled: true,
@@ -561,6 +564,98 @@
     return state.dailyAdvice;
   }
 
+  // ---------- Data: música do dia / alto astral ----------
+  // Catálogo de músicas alegres e de alto astral (pop, MPB, soul, funk,
+  // sertanejo, rock e música brasileira). Cada faixa tem uma vibe e uma
+  // mensagem curta que a Luna usa para sugerir.
+  const MUSIC = [
+    { title: 'Boa Sorte', artist: 'Djôhalah', vibe: 'clássico do bom dia', msg: 'A trilha clássica que combina com café na varanda e um dia leve.' },
+    { title: 'Ai Se Eu Te Pego', artist: 'Zeca Pagodinho', vibe: 'pagode animador', msg: 'Pagode de levantar a poeira — impossível não sair daqui mais leve.' },
+    { title: 'Tá Vendo Aquela Lua', artist: 'Paulinho da Viola', vibe: 'MPB calorosa', msg: 'Aquela saudade boa que acalma e faz a gente lembrar de gente querida.' },
+    { title: 'Olhos Coloridos', artist: 'Sandra de Sá', vibe: 'MPB dançante', msg: 'Solar, carnavalesco e cheio de energia para começar bem o dia.' },
+    { title: 'Quatro e Vinte', artist: 'Alceu Valença', vibe: 'brasil de raiz', msg: 'Poesia e folk para quem quer um pouco de profundidade com leveza.' },
+    { title: 'Tocando em Frente', artist: 'Banda Masks', vibe: 'rock leve', msg: 'Rock pra dar aquela sacudida de quem precisa de energia nova.' },
+    { title: 'Olhar 43', artist: 'RPM', vibe: 'pop nostálgico', msg: 'Aquele pop que a gente cantava de carro na praia, sem se preocupar com nada.' },
+    { title: 'Zombie', artist: 'The Cranberries', vibe: 'clássico animado', msg: 'O hino de todo mundo que ama um som alto sem problema nenhum.' },
+    { title: 'Fase Feiticeira', artist: 'Arlindo Cruz', vibe: 'pagode de praia', msg: 'Arrepio garantido. Essa é a música que transforma um dia comum em evento.' },
+    { title: 'O,X,x', artist: 'Cartola', vibe: 'MPB respeitosa', msg: 'Cartola no estado mais puro: a beleza do simples bem cantada.' },
+    { title: 'Naturalize', artist: 'Tim Maia', vibe: 'soul de verão', msg: 'Tim Maia no estado mais solar: fé no bom momento que está chegando.' },
+    { title: 'Que Maravilha', artist: 'Jorge Ben Jor', vibe: 'samba-reggae', msg: 'Samba-reggae para balançar o corpo e destravar o dia.' },
+    { title: 'Vou Deixar', artist: 'Skank', vibe: 'samba soul', msg: 'O som que todo mundo canta junto no churrasco — dia garantido.' },
+    { title: 'Cai no Mar', artist: 'Djavan', vibe: 'MPB sofisticada', msg: 'Cai no mar e deixa a correnteza levar o que não precisa mais.' },
+    { title: 'Deixa a Vida Me Levar', artist: 'Zeca Pagodinho', vibe: 'pagode leve', msg: 'Samba leve para lembrar que nem tudo precisa ser controlado.' },
+    { title: 'Dias Melhores', artist: 'Jota Quest', vibe: 'rap consciente', msg: 'Para lembrar que dias melhores são construídos nos dias comuns.' },
+    { title: 'Só Pro Meu Prazer', artist: 'Leandro & Leonel', vibe: 'modão', msg: 'Aquele sofrência modernize que cabe em qualquer fim de tarde.' },
+    { title: 'Olhos Vermelhos', artist: 'Ferro & Fogo', vibe: 'forró pé de serra', msg: 'Forró para mexer o corpo e guardar as worries.' },
+    { title: 'Ragatanga', artist: 'Ritchie', vibe: 'pagode e funk', msg: 'O clássico que ninguém resiste em cantarolar.' },
+    { title: 'Roda de Funk', artist: 'MC Livinho', vibe: 'funk debochado', msg: 'Para levantar do sofá com humor e uma boa dose de deboche.' },
+    { title: 'Aquarela do Brasil', artist: 'Azymuth', vibe: 'MPB psicodélica', msg: 'Som brasilício, solar e livre — como o país que a gente carrega dentro.' },
+    { title: 'Tropicalia', artist: 'Gal Costa', vibe: 'MPB tropicalista', msg: 'A tropicalia é a cara do Brasil: cor, movimento e nenhuma ingratidão.' },
+    { title: 'Garota de Ipanema', artist: 'Tom Jobim', vibe: 'bossa nova', msg: 'Bossa nova para um café e uma tarde sem pressa nenhuma.' },
+    { title: 'Águas de Março', artist: 'Tom Jobim', vibe: 'bossa nova', msg: 'A canção mais bonita do Brasil, segundo a própria gravadora — e não é exagero.' },
+    { title: 'Felicidade', artist: 'PadreFREE e a Gente', vibe: 'samba bossa', msg: 'Samba leve para lembrar que felicidade também se escolhe, todo dia.' },
+    { title: 'Ponto de Interrogação', artist: 'Maria Gadú', vibe: 'MPB introspectiva', msg: 'Para os dias de pergunta: música boa faz companhia.' },
+    { title: 'Doce Presença', artist: 'Ivan Lins', vibe: 'MPB intimista', msg: 'Doce, quente, de quem quer fazer companhia sem pressa.' },
+    { title: 'Samba de Orly', artist: 'Toquinho e Vinicius', vibe: 'MPB icônica', msg: 'Samba que é praticamente uma assinatura do Brasil.' },
+    { title: 'Tropicália Again', artist: 'Caetano Veloso', vibe: 'MPB tropicalista', msg: 'Caetano com a Tropicália de volta: invenção, brilho e liberdade.' },
+    { title: 'Anunciação', artist: 'Alceu Valença', vibe: 'forró nordestino', msg: 'Alceu carrega a magia do forró nordestino — sempre uma surpresa boa.' },
+    { title: 'Partido Alto', artist: 'Luiz Gonzaga', vibe: 'forró e xote', msg: 'Xote nordestino para dançar sem pedir licença.' },
+    { title: 'Ai, Que Dor D\'Cabeça', artist: 'Chitãozinho e Xororó', vibe: 'seresta', msg: 'Seresta boa de quem sabe que a vida também cabe numa música simples.' },
+    { title: 'É Pro Hep', artist: 'Janaína e a Belezia', vibe: 'MPB alternativa', msg: 'A melhor coisa que o Bahia cantou — e uma das mais bonitas da música brasileira.' },
+    { title: 'Canta Brasil', artist: 'Zé Ramalho', vibe: 'MPB nordestina', msg: 'Nordeste no ar e no suor.' },
+    { title: 'Tudo Bem', artist: 'Zeca Pagodinho', vibe: 'pagode', msg: 'Acalma o coração e combina com qualquer segunda-feira.' },
+    { title: 'Deixa a Vida Me Levar (ao vivo)', artist: 'Tim Maia', vibe: 'soul e pagode', msg: 'Tim Maia transforma qualquer momento em festa.' },
+    { title: 'Coração do Agreste', artist: 'Fagner', vibe: 'forró poético', msg: 'Forró com poetice para quem quer sentir o Brasil do interior.' },
+    { title: 'Stand by Me', artist: 'Ben E. King', vibe: 'soul clássico', msg: 'O clássico que abraça em qualquer situação.' },
+    { title: 'Aquarela do Brasil (ao vivo)', artist: 'Elis Regina', vibe: 'MPB viva', msg: 'Elis cantando o Brasil com uma beleza que não se repetiu.' },
+    { title: 'Que Sorte (Our Version)', artist: 'Sérgio Mendes', vibe: 'bossa global', msg: 'Sérgio Mendes levando o Brasil para o mundo com leveza.' },
+    { title: 'Vem Dançar', artist: 'MC Joao', vibe: 'pagode', msg: 'Não tem erro: a melhor música é a que faz você levantar.' }
+  ].filter(m => m.title && m.artist && m.vibe && m.msg);
+
+  function getRandomMusic() {
+    return pick(MUSIC);
+  }
+
+  function getMusicOfTheDay(date = new Date()) {
+    // uma música estável por dia (a mesma para o dia inteiro)
+    const key = dayKey(date);
+    let idx = 0;
+    for (let i = 0; i < key.length; i++) idx = (idx * 31 + key.charCodeAt(i)) % MUSIC.length;
+    return MUSIC[idx];
+  }
+
+  function buildMusicResponse(kind, text) {
+    const n = normalize(text);
+    let music = getRandomMusic();
+
+    // "música do dia" -> música estável do dia
+    if (kind === 'dia' || n.includes('musica do dia') || n.includes('som do dia')) {
+      music = getMusicOfTheDay();
+      return `🎵 **Música do dia**\n\n**${music.title}** — ${music.artist}\n\n_"${music.msg}"_\n\n*${music.vibe}*`;
+    }
+
+    // pede por vibe específica
+    const vibeMap = [
+      { keys: ['alto astral', 'al astral', 'astral'], filter: (m) => /mpb|soul|samba|pagode|bossa|tropical|brasil|sertanejo|forro|pop/i.test(m.vibe + m.artist + m.title) },
+      { keys: ['animada', 'animado', 'alegre', 'divertida', 'festiva', 'festa'], filter: (m) => /anim|divert|fest|pagode|funk|samba|forro|livel|pop/i.test(m.vibe + m.title) },
+      { keys: ['triste', 'melancolica', 'calma', 'tranquila', 'suave'], filter: (m) => /calm|intros|soul|nostal|seren/i.test(m.vibe + m.title) }
+    ];
+
+    for (const v of vibeMap) {
+      if (v.keys.some(k => hasKeyword(n, k))) {
+        const pool = MUSIC.filter(v.filter);
+        if (pool.length) music = pick(pool);
+        break;
+      }
+    }
+
+    return toneWrap({
+      amigavel: `🎵 Que tal esta música?\n\n**${music.title}** — ${music.artist}\n\n_"${music.msg}"_\n\n*${music.vibe}*`,
+      direta: `🎵 **${music.title}** — ${music.artist}\n\n${music.msg}\n\n*${music.vibe}*`,
+      motivacional: `🎵 Sente essa:\n\n**${music.title}** — ${music.artist}\n\n_"${music.msg}"_\n\n*${music.vibe}*`
+    });
+  }
+
   // ---------- Chat engine ----------
   function getUserName() {
     return (state.settings.userName || '').trim();
@@ -917,6 +1012,21 @@
       }
     }
 
+    // Música do dia / indicação de música
+    if (n.includes('musica do dia') || n.includes('som do dia') || n.includes('música do dia')) {
+      return buildMusicResponse('dia', text);
+    }
+    if (n === 'musica' || n === 'musicas' || n === 'indique uma musica' || n === 'indique uma música' ||
+        n.includes('indica uma musica') || n.includes('indique uma musica') || n.includes('indicar musica') ||
+        n.includes('indique uma musica alegre') || n.includes('indique uma musica de alto astral') ||
+        n.includes('recomenda uma musica') || n.includes('recomendacao de musica') ||
+        n.includes('sugere uma musica') || n.includes('toca uma musica')) {
+      return buildMusicResponse('aleatoria', text);
+    }
+    if (n.includes('alto astral') || n.includes('al astral')) {
+      return buildMusicResponse('astral', text);
+    }
+
     // Horoscope
     if (n.includes('horoscopo') || n.includes('signo')) {
       if (n === 'meu horoscopo' || n === 'meu horoscopo de hoje' || n === 'horoscopo do dia') {
@@ -945,12 +1055,17 @@
 
     // Quick help
     if (n === 'ajuda' || n === 'comandos' || n.includes('o que voce pode fazer')) {
-      return `Aqui vai o que eu posso fazer:\n\n- **Conselhos**: "me dê um conselho de amor" (ou outro tema)\n- **Horóscopo**: "horóscopo de áries" / "meu horóscopo"\n- **Anotar**: "anotar comprar leite #casa"\n- **Tarefa**: "tarefa pagar conta amanhã alta prioridade"\n- **Listar**: "mostrar minhas tarefas" / "mostrar minhas anotações"\n- **Concluir/remover tarefa**: "concluir tarefa pagar" / "apagar tarefa pagar"\n- **Lembrete**: "lembrar amanhã às 8h de beber água"\n- **Tags**: "minhas tags" / "criar tag trabalho" / "excluir tag trabalho"\n- **Backup**: "exportar backup" / "meus backups"\n- **Conversa**: "limpar conversa"\n- **Salvar conselho**: "salvar esse conselho"\n- **Seu nome/tom**: "meu nome é Ana" / "tom direto"\n- **Respiração**: "fazer exercício de respiração"`;
+      return `Aqui vai o que eu posso fazer:\n\n- **Conselhos**: "me dê um conselho de amor" (ou outro tema)\n- **Horóscopo**: "horóscopo de áries" / "meu horóscopo"\n- **Música**: "indique uma música de alto astral" / "música do dia"\n- **Anotar**: "anotar comprar leite #casa"\n- **Tarefa**: "tarefa pagar conta amanhã alta prioridade"\n- **Listar**: "mostrar minhas tarefas" / "mostrar minhas anotações"\n- **Concluir/remover tarefa**: "concluir tarefa pagar" / "apagar tarefa pagar"\n- **Lembrete**: "lembrar amanhã às 8h de beber água"\n- **Tags**: "minhas tags" / "criar tag trabalho" / "excluir tag trabalho"\n- **Backup**: "exportar backup" / "meus backups"\n- **Conversa**: "limpar conversa"\n- **Salvar conselho**: "salvar esse conselho"\n- **Seu nome/tom**: "meu nome é Ana" / "tom direto"\n- **Respiração**: "fazer exercício de respiração"`;
     }
 
     // Save advice
     if (n.includes('salvar') && n.includes('conselho')) {
-      const last = [...state.messages].reverse().find(m => m.role === 'assistant' && m.text.includes('"'));
+      const last = [...state.messages].reverse().find(m =>
+        m.role === 'assistant' &&
+        m.text.includes('"') &&
+        !m.text.includes('🎵') &&
+        !m.text.includes('**Música do dia**')
+      );
       if (last) {
         const match = last.text.match(/"([^"]{10,})"/);
         if (match) {
@@ -2049,6 +2164,7 @@
         item.querySelector('[data-action="toggle"]').addEventListener('change', (e) => {
           rem.enabled = e.target.checked;
           saveState();
+          syncRemindersToServer();
           showToast(rem.enabled ? 'Lembrete ativado.' : 'Lembrete desativado.');
         });
         item.querySelector('[data-action="edit"]').addEventListener('click', () => {
@@ -2067,12 +2183,12 @@
           else if (isValidDateStr(nd)) rem.date = nd;
           else showToast('Data inválida. Use o formato AAAA-MM-DD.');
           rem.lastFired = '';
-          saveState(); renderRemindersSettings(); showToast('Lembrete atualizado.');
+          saveState(); renderRemindersSettings(); syncRemindersToServer(); showToast('Lembrete atualizado.');
         });
         item.querySelector('[data-action="delete"]').addEventListener('click', () => {
           if (!confirm('Excluir este lembrete?')) return;
           state.reminders = state.reminders.filter(r => r.id !== rem.id);
-          saveState(); renderRemindersSettings(); showToast('Lembrete excluído.');
+          saveState(); renderRemindersSettings(); syncRemindersToServer(); showToast('Lembrete excluído.');
         });
         remindersList.appendChild(item);
       });
@@ -2129,6 +2245,245 @@
     try {
       new Notification('Luna', { body: text, icon: 'icon-192.png' });
     } catch (e) { /* ignore */ }
+    markFiredRemotely(text);
+  }
+
+  // ---------- Notificações push (Web Push / VAPID) ----------
+  // O servidor de push guarda as subscriptions e dispara os lembretes mesmo
+  // com o app fechado. A configuração (URL + chave pública VAPID) fica em
+  // push-config.json, publicado junto com a PWA.
+  const PUSH_CONFIG_URL = './push-config.json';
+  let pushConfigCache = null;
+
+  const pushStatusEl = $('#pushStatus');
+  const pushEnableBtn = $('#pushEnableBtn');
+  const pushDisableBtn = $('#pushDisableBtn');
+  const pushTestBtn = $('#pushTestBtn');
+
+  function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const raw = atob(base64);
+    const output = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i += 1) output[i] = raw.charCodeAt(i);
+    return output;
+  }
+
+  function pushSupported() {
+    return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  }
+
+  function getPushDeviceId() {
+    if (!state.settings.pushDeviceId) {
+      state.settings.pushDeviceId = uid() + '-' + Math.random().toString(36).slice(2, 8);
+      saveState();
+    }
+    return state.settings.pushDeviceId;
+  }
+
+  async function loadPushConfig(force = false) {
+    if (pushConfigCache && !force) return pushConfigCache;
+    try {
+      const res = await fetch(PUSH_CONFIG_URL + '?t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const cfg = await res.json();
+      if (!cfg || !cfg.serverUrl || !cfg.vapidPublicKey) throw new Error('config incompleta');
+      pushConfigCache = cfg;
+      return cfg;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function setPushStatus(text, kind) {
+    if (!pushStatusEl) return;
+    pushStatusEl.textContent = text;
+    pushStatusEl.className = 'field-hint' + (kind ? ' push-status-' + kind : '');
+  }
+
+  function renderPushState() {
+    if (!pushEnableBtn) return;
+    const supported = pushSupported();
+    const on = !!state.settings.pushEnabled;
+    pushEnableBtn.style.display = (!on && supported) ? '' : 'none';
+    pushDisableBtn.style.display = on ? '' : 'none';
+    pushTestBtn.style.display = on ? '' : 'none';
+
+    if (!supported) {
+      setPushStatus('Este navegador/app não suporta push. No Chrome do celular, instale a Luna na tela inicial para ativar.', 'warn');
+      return;
+    }
+    if (on) setPushStatus('Push ativado — você recebe avisos mesmo com o app fechado.', 'ok');
+    else setPushStatus('Ative para receber lembretes mesmo com o app fechado.', 'idle');
+  }
+
+  async function getPushSubscription() {
+    if (!pushSupported()) return null;
+    const reg = await navigator.serviceWorker.ready;
+    if (!reg.pushManager) return null;
+    const existing = await reg.pushManager.getSubscription();
+    if (existing) return existing;
+    const cfg = await loadPushConfig();
+    if (!cfg) throw new Error('Não foi possível carregar a configuração do push.');
+    return reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(cfg.vapidPublicKey)
+    });
+  }
+
+  async function postToPushServer(path, body, cfg) {
+    const config = cfg || (await loadPushConfig());
+    if (!config) throw new Error('Servidor de push não configurado.');
+    const url = String(config.serverUrl).replace(/\/+$/, '') + path;
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) throw new Error('Servidor de push respondeu ' + res.status);
+      return await res.json().catch(() => ({}));
+    } catch (err) {
+      // o endereço do servidor pode ter mudado (o tunnel reinicia):
+      // recarrega a configuração e tenta uma vez com o novo endereço
+      const fresh = await loadPushConfig(true);
+      if (fresh && fresh.serverUrl !== config.serverUrl) {
+        const res = await fetch(String(fresh.serverUrl).replace(/\/+$/, '') + path, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) throw new Error('Servidor de push respondeu ' + res.status);
+        return await res.json().catch(() => ({}));
+      }
+      throw err;
+    }
+  }
+
+  function reminderItemsForServer() {
+    return (state.reminders || []).map((rem) => ({
+      id: rem.id,
+      time: rem.time || '09:00',
+      date: rem.date || '',
+      text: rem.text || 'Lembrete da Luna',
+      enabled: !!rem.enabled,
+      lastFired: rem.lastFired || ''
+    }));
+  }
+
+  async function syncRemindersToServer() {
+    if (!state.settings.pushEnabled) return false;
+    try {
+      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+      await postToPushServer('/api/reminders', {
+        deviceId: getPushDeviceId(),
+        timezone,
+        items: reminderItemsForServer()
+      });
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function markFiredRemotely(text) {
+    if (!state.settings.pushEnabled) return;
+    const rem = (state.reminders || []).find((r) => (r.text || '') === text);
+    if (!rem) return;
+    try {
+      await postToPushServer('/api/mark-fired', {
+        deviceId: getPushDeviceId(),
+        id: rem.id,
+        date: rem.date || '',
+        time: rem.time || ''
+      });
+    } catch (e) { /* ignore */ }
+  }
+
+  async function enablePush() {
+    if (!pushSupported()) {
+      showToast('Push não suportado neste navegador.');
+      return;
+    }
+    const permission = await ensureNotificationPermission(true);
+    if (!permission) return;
+    setPushStatus('Ativando push...', 'idle');
+    try {
+      const subscription = await getPushSubscription();
+      const json = subscription.toJSON();
+      state.settings.pushEndpoint = json.endpoint || '';
+      await postToPushServer('/api/subscribe', {
+        deviceId: getPushDeviceId(),
+        endpoint: json.endpoint,
+        keys: json.keys
+      });
+      state.settings.pushEnabled = true;
+      saveState();
+      await syncRemindersToServer();
+      renderPushState();
+      showToast('Notificações push ativadas!');
+    } catch (e) {
+      setPushStatus('Não foi possível ativar o push: ' + (e && e.message ? e.message : 'erro'), 'error');
+      showToast('Falha ao ativar o push.');
+    }
+  }
+
+  async function disablePush() {
+    try {
+      if (pushSupported()) {
+        const reg = await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.getSubscription();
+        if (sub) await sub.unsubscribe();
+      }
+      if (state.settings.pushDeviceId) {
+        await postToPushServer('/api/unsubscribe', { deviceId: state.settings.pushDeviceId });
+      }
+    } catch (e) { /* ignore */ }
+    state.settings.pushEnabled = false;
+    state.settings.pushEndpoint = '';
+    saveState();
+    renderPushState();
+    showToast('Push desativado.');
+  }
+
+  async function sendPushTest() {
+    setPushStatus('Enviando notificação de teste...', 'idle');
+    try {
+      const res = await postToPushServer('/api/self-test', {
+        deviceId: getPushDeviceId(),
+        body: 'Teste da Luna. As notificações push estão funcionando! 🌙'
+      });
+      if (res && res.ok) {
+        setPushStatus('Notificação de teste enviada! Confira a barra de notificações.', 'ok');
+      } else {
+        setPushStatus('O servidor respondeu, mas o envio falhou. Tente novamente.', 'error');
+      }
+    } catch (e) {
+      setPushStatus('Não consegui falar com o servidor de push.', 'error');
+      showToast('Servidor de push indisponível.');
+    }
+  }
+
+  async function initPush() {
+    renderPushState();
+    if (!state.settings.pushEnabled || !pushSupported()) return;
+    try {
+      const subscription = await getPushSubscription();
+      if (!subscription) { state.settings.pushEnabled = false; saveState(); renderPushState(); return; }
+      const json = subscription.toJSON();
+      state.settings.pushEndpoint = json.endpoint || '';
+      await postToPushServer('/api/subscribe', {
+        deviceId: getPushDeviceId(),
+        endpoint: json.endpoint,
+        keys: json.keys
+      });
+      await syncRemindersToServer();
+      saveState();
+      renderPushState();
+    } catch (e) {
+      // servidor fora do ar: mantém o estado, tenta de novo depois
+      setPushStatus('Servidor de push temporariamente indisponível. Os lembretes locais continuam funcionando.', 'warn');
+    }
   }
 
   // Onboarding
@@ -2698,6 +3053,9 @@
     if (checkUpdateBtn) checkUpdateBtn.addEventListener('click', () => checkForUpdates(true));
     if (addReminderBtn) addReminderBtn.addEventListener('click', addReminderManual);
     if (notifToggle) notifToggle.addEventListener('change', () => { if (notifToggle.checked) ensureNotificationPermission(true); });
+    if (pushEnableBtn) pushEnableBtn.addEventListener('click', enablePush);
+    if (pushDisableBtn) pushDisableBtn.addEventListener('click', disablePush);
+    if (pushTestBtn) pushTestBtn.addEventListener('click', sendPushTest);
     if (openOnboardingBtn) openOnboardingBtn.addEventListener('click', () => maybeShowOnboarding(true));
     if (onboardingSaveBtn) onboardingSaveBtn.addEventListener('click', saveOnboarding);
     if (onboardingSkipBtn) onboardingSkipBtn.addEventListener('click', () => { closeOnboarding(true); showToast('Você pode personalizar depois nas Configurações.'); });
@@ -2849,6 +3207,7 @@
     renderHoroscope(state.settings.zodiac);
     setTimeout(() => { checkForUpdates(false); }, 1200);
     setTimeout(() => { checkBackupReminder(); }, 2500);
+    setTimeout(() => { initPush(); }, 1800);
     startReminderLoop();
     maybeShowOnboarding(false);
   }

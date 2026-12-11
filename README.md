@@ -10,10 +10,12 @@ Assistente virtual completa (em português) com conversa, conselhos, anotações
 - **Lembretes**: vários lembretes com horário/data, ativação individual e aviso na tela (e notificação do navegador, se você permitir).
 - **Meu humor**: registro do dia, mensagem de apoio, gráfico dos últimos 7 dias e histórico recente.
 - **Horóscopo**: mensagem do dia por signo, cor/número/clima do dia e compatibilidade entre dois signos.
+- **Música do dia e alto astral**: a Luna indica músicas alegres e de alto astral (MPB, soul, pagode, bossa nova, pop, forró...) e tem uma "música do dia" que muda todo dia.
 - **Personalização**: nome, tom da assistente (amigável/direta/motivacional), tema claro/escuro, tamanho do texto, cor de destaque e voz (TTS).
 - **Onboarding**: primeiro uso com nome e signo, editável depois em Configurações.
 - **Tags personalizadas**: crie, renome e exclua tags; elas valem para notas e tarefas e alimentam os filtros e as sugestões.
 - **Backup automático local**: pontos de restauração automáticos (até 5) que você pode criar na hora, restaurar ou excluir; a Luna também lembra de exportar uma cópia.
+- **Notificações push (reais)**: os lembretes chegam no celular **mesmo com o app fechado**, via Web Push (VAPID). Ative em *Configurações > Notificações push*.
 - **Seus dados**: exportar/importar backup em JSON, verificar atualizações e apagar tudo.
 - **PWA**: instalável, funciona offline (service worker) e com avatar próprio em SVG.
 
@@ -30,6 +32,7 @@ Assistente virtual completa (em português) com conversa, conselhos, anotações
 | Concluir/remover | "concluir tarefa pagar" / "apagar tarefa pagar" |
 | Salvar conselho | "salvar esse conselho" |
 | Horóscopo | "horóscopo de áries" / "meu horóscopo" |
+| Música | "indique uma música de alto astral" / "música do dia" |
 | Seu nome / tom | "meu nome é Ana" / "tom direto" |
 | Respiração | "fazer exercício de respiração" |
 | Conversa | "limpar conversa" |
@@ -104,17 +107,71 @@ bubblewrap build
 ### Opção C — Capacitor (projeto Android completo)
 Requer Node.js e Android Studio/SDK. Envolve embrulhar os arquivos web em um projeto Android nativo.
 
+## Notificações push (Web Push / VAPID)
+
+Os lembretes podem chegar no celular **mesmo com o app fechado**. Isso usa o padrão **Web Push (VAPID)**: o navegador cria uma *subscription* e o servidor envia a notificação diretamente para o aparelho — não passa pelo Google/Firebase.
+
+### Como funciona
+1. A PWA lê `push-config.json` (publicado no repositório) para saber o endereço do servidor e a chave pública VAPID.
+2. Ao ativar o push em *Configurações > Notificações push*, a Luna registra a subscription no servidor e envia os lembretes criados.
+3. O servidor agenda os lembretes (respeitando o fuso horário do aparelho) e dispara a notificação na hora — mesmo com o app fechado.
+4. Quando o app está aberto e já avisou o lembrete, ele marca o disparo no servidor para não duplicar.
+
+### Rodar o servidor de push
+```bash
+cd server
+npm install
+./run-push.sh
+```
+
+O script:
+- sobe o servidor Node na porta `8787`;
+- publica o endereço público via **Cloudflare Tunnel** (temporário `trycloudflare.com`);
+- grava o endereço + a chave VAPID em `push-config.json` e publica no GitHub, para a PWA encontrar o servidor;
+- reinicia o tunnel sozinho se ele cair.
+
+Para rodar como serviço no boot (systemd):
+```bash
+sudo cp server/luna-push.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now luna-push.service
+sudo systemctl status luna-push.service
+```
+
+> O endereço do tunnel muda a cada reinício. Por isso o `push-config.json` é atualizado e publicado automaticamente — a Luna recarrega a configuração e se reinscreve sozinha.
+
+### Endpoints
+| Método | Rota | Para quê |
+| --- | --- | --- |
+| GET | `/api/health` | status do servidor + chave VAPID pública |
+| POST | `/api/subscribe` | registra a subscription do aparelho |
+| POST | `/api/unsubscribe` | remove a subscription |
+| POST | `/api/reminders` | envia a lista de lembretes + fuso horário |
+| POST | `/api/self-test` | envia uma notificação de teste para o próprio aparelho |
+| POST | `/api/mark-fired` | evita notificação duplicada quando o app já avisou |
+| POST | `/api/notify` | envia push para todos (exige `x-luna-token`) |
+
+### Testes do servidor
+```bash
+cd server && npm test
+```
+Cobre a conversão de horário/fuso e o fluxo ponta a ponta (subscribe → notificação criptografada chegando no endpoint, e lembrete agendado disparando na hora certa).
+
 ## Estrutura
 - `index.html` — interface
 - `style.css` — estilos
 - `app.js` — lógica da assistente
 - `manifest.json` — manifesto PWA
-- `sw.js` — service worker (offline)
+- `sw.js` — service worker (offline + push)
 - `version.json` — versão publicada e notas de release
+- `push-config.json` — endereço do servidor de push + chave VAPID pública
 - `avatar-luna.svg` — avatar da Luna
 - `icon-192.png` / `icon-512.png` — ícones do app
-- `tests/luna.test.js` — testes automatizados (rodam no CI)
+- `tests/luna.test.js` — testes automatizados da PWA (rodam no CI)
 - `luna-shell/` — casca WebView do APK oficial + script de build
+- `server/` — servidor de notificações push (Node + web-push)
 
 ## Privacidade
 Todos os dados (conversas, anotações, tarefas, humor, favoritos, lembretes, tags e backups) ficam no `localStorage` do navegador. A única requisição externa é a verificação de atualizações no GitHub (e as fontes do Google, se a internet estiver disponível).
+
+Quando você **ativa o push**, a Luna envia ao servidor apenas o identificador do aparelho, o endereço da subscription (do serviço de push do navegador) e a lista de lembretes — nunca o conteúdo das conversas, notas ou tarefas. O servidor guarda isso em `~/.config/luna-push/`.

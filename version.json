@@ -1,6 +1,6 @@
 {
-  "version": "1.5.0",
+  "version": "1.6.0",
   "name": "Luna",
-  "releaseNotes": "Backup automático local com pontos de restauração (criar, restaurar e excluir), lembrete para exportar backup, tags personalizadas para notas e tarefas (criar, renomear, excluir) com filtros por tag, tags em tarefas, e novos comandos de chat para tags e backup.",
+  "releaseNotes": "Notificações push reais (Web Push/VAPID): os lembretes chegam no celular mesmo com o app fechado. Também: indicação de músicas alegres de alto astral e música do dia no chat.",
   "releaseUrl": "https://github.com/cleberleonheart-maker/luna-assistente-/releases/latest"
 }

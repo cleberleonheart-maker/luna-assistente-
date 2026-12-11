@@ -1,5 +1,5 @@
 /* Luna - Service Worker para funcionamento offline */
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.6.0';
 const CACHE_NAME = `luna-v${APP_VERSION}`;
 const ASSETS = [
   './',
@@ -8,6 +8,7 @@ const ASSETS = [
   './app.js',
   './manifest.json',
   './version.json',
+  './push-config.json',
   './icon-192.png',
   './icon-512.png',
   './avatar-luna.svg'
@@ -23,6 +24,46 @@ self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   }
+});
+
+// ---------- Push notifications (Web Push / VAPID) ----------
+self.addEventListener('push', (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch (e) {
+    payload = { body: event.data ? event.data.text() : '' };
+  }
+
+  const title = payload.title || 'Luna 🌙';
+  const options = {
+    body: payload.body || 'Você tem um recado da Luna.',
+    icon: payload.icon || 'icon-192.png',
+    badge: 'icon-192.png',
+    tag: payload.tag || 'luna',
+    renotify: true,
+    requireInteraction: false,
+    data: { url: payload.url || './', type: payload.type || 'push' },
+    vibrate: [80, 40, 80]
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.url) || './';
+
+  event.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of all) {
+      if ('focus' in client) {
+        try { await client.focus(); } catch (e) { /* ignore */ }
+        return;
+      }
+    }
+    if (self.clients.openWindow) await self.clients.openWindow(target);
+  })());
 });
 
 self.addEventListener('activate', (event) => {

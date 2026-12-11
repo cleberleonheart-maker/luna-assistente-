@@ -1,0 +1,19 @@
+[Unit]
+Description=Luna - servidor de notificacoes push (Web Push/VAPID)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=terrinhavilson01
+WorkingDirectory=/home/terrinhavilson01/assistente-luna/server
+ExecStart=/home/terrinhavilson01/assistente-luna/server/run-push.sh
+Restart=always
+RestartSec=10
+Environment=PORT=8787
+Environment=HOME=/home/terrinhavilson01
+StandardOutput=append:/home/terrinhavilson01/.local/state/luna-push/service.log
+StandardError=append:/home/terrinhavilson01/.local/state/luna-push/service.log
+
+[Install]
+WantedBy=multi-user.target
