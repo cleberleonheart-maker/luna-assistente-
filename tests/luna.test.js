@@ -430,9 +430,11 @@ test('chat cria tags, lista backups e cria lembrete com data em linguagem natura
   const rem = getState(w).reminders[0];
   assert.equal(rem.time, '08:00');
   assert.equal(rem.text, 'beber água');
+  // "amanhã" é a data local do aparelho (não a UTC) — evita teste frágil por horário
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
-  assert.equal(rem.date, tomorrow.toISOString().slice(0, 10));
+  const localDay = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
+  assert.equal(rem.date, localDay);
 });
 
 test('chat indica música de alto astral aleatória', async (t) => {
@@ -457,6 +459,32 @@ test('chat indica música a partir de pedidos genéricos', async (t) => {
     const r = await ask(w, frase);
     assert.match(r, /🎵/, `deveria responder com música para: ${frase}`);
   }
+});
+
+test('chat entende vários jeitos de pedir música', async (t) => {
+  const w = await ready(t);
+  const frases = [
+    'música',
+    'musica',
+    'música alegre',
+    'canção alegre',
+    'alto astral',
+    'me indica uma música de alto astral por favor',
+    'qual música você indica hoje',
+    'toca um som animado'
+  ];
+  for (const frase of frases) {
+    const r = await ask(w, frase);
+    assert.match(r, /🎵/, `deveria responder com música para: "${frase}"`);
+  }
+});
+
+test('os atalhos do chat incluem as opções de música', async (t) => {
+  const w = await ready(t);
+  const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const chips = [...w.document.querySelectorAll('#suggestions .chip')].map((c) => norm(c.dataset.msg || ''));
+  assert.ok(chips.some((c) => /musica/.test(c)), 'deve existir um atalho de música');
+  assert.ok(chips.some((c) => /musica do dia/.test(c)), 'deve existir o atalho "música do dia"');
 });
 
 test('a ajuda do chat lista o comando de música', async (t) => {

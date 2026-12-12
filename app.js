@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '1.6.0';
+  const APP_VERSION = '1.6.1';
   const REPO_RELEASES_URL = 'https://github.com/cleberleonheart-maker/luna-assistente-/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/cleberleonheart-maker/luna-assistente-/releases/latest';
 
@@ -656,6 +656,45 @@
     });
   }
 
+  // Detecta qualquer pedido de música, em qualquer formato:
+  // "música", "indique uma música", "toca algo alegre", "música do dia"...
+  function detectMusicRequest(text) {
+    const n = normalize(text);
+    if (!n) return null;
+
+    // música do dia / som do dia
+    if (n.includes('musica do dia') || n.includes('som do dia') ||
+        n.includes('musica de hoje') || n.includes('som de hoje')) {
+      return 'dia';
+    }
+
+    // palavras que indicam o assunto "música"
+    const musicWords = ['musica', 'musicas', 'cancao', 'cancoes', 'faixa', 'faixas',
+      'track', 'som', 'sons', 'disco', 'album', 'playlist', 'banda', 'cantora', 'cantor'];
+    const hasMusicWord = musicWords.some(k => hasKeyword(n, k));
+
+    // "alto astral" com música implícita (ex.: "alto astral", "música de alto astral")
+    if (hasKeyword(n, 'alto astral') || hasKeyword(n, 'al astral')) return 'astral';
+
+    if (!hasMusicWord) return null;
+
+    // pedidos/ordens que pedem uma indicação
+    const askWords = ['indique', 'indica', 'indicar', 'indicação', 'recomende', 'recomenda',
+      'recomendar', 'sugere', 'sugira', 'sugerir', 'sugestao', 'toca', 'tocar', 'toque',
+      'coloca', 'colocar', 'bota', 'botar', 'manda', 'mandar', 'me indica', 'me indica',
+      'me indica', 'me toca', 'me bota', 'qual', 'qual musica', 'passa', 'queria', 'quero ouvir',
+      'escute', 'ouvir', 'tema'];
+    const hasAskWord = askWords.some(k => hasKeyword(n, k));
+
+    // "música" sozinho, ou complements de vibe -> indicação
+    if (hasAskWord) return 'aleatoria';
+
+    // a palavra música sozinha (ex.: "música", "quero música")
+    if (/\b(musica|musicas|cancao|faixa|playlist|disco)\b/.test(n)) return 'aleatoria';
+
+    return null;
+  }
+
   // ---------- Chat engine ----------
   function getUserName() {
     return (state.settings.userName || '').trim();
@@ -1013,19 +1052,8 @@
     }
 
     // Música do dia / indicação de música
-    if (n.includes('musica do dia') || n.includes('som do dia') || n.includes('música do dia')) {
-      return buildMusicResponse('dia', text);
-    }
-    if (n === 'musica' || n === 'musicas' || n === 'indique uma musica' || n === 'indique uma música' ||
-        n.includes('indica uma musica') || n.includes('indique uma musica') || n.includes('indicar musica') ||
-        n.includes('indique uma musica alegre') || n.includes('indique uma musica de alto astral') ||
-        n.includes('recomenda uma musica') || n.includes('recomendacao de musica') ||
-        n.includes('sugere uma musica') || n.includes('toca uma musica')) {
-      return buildMusicResponse('aleatoria', text);
-    }
-    if (n.includes('alto astral') || n.includes('al astral')) {
-      return buildMusicResponse('astral', text);
-    }
+    const musicKind = detectMusicRequest(text);
+    if (musicKind) return buildMusicResponse(musicKind, text);
 
     // Horoscope
     if (n.includes('horoscopo') || n.includes('signo')) {

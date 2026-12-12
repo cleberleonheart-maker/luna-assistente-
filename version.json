@@ -1,6 +1,6 @@
 {
-  "version": "1.6.0",
+  "version": "1.6.1",
   "name": "Luna",
-  "releaseNotes": "Notificações push reais (Web Push/VAPID): os lembretes chegam no celular mesmo com o app fechado. Também: indicação de músicas alegres de alto astral e música do dia no chat.",
+  "releaseNotes": "Atalhos de música no chat (🎵 Música de alto astral e 🎶 Música do dia) e reconhecimento de pedidos de música em vários formatos. Corrige o teste de data do lembrete para usar a data local.",
   "releaseUrl": "https://github.com/cleberleonheart-maker/luna-assistente-/releases/latest"
 }
