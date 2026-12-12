@@ -78,6 +78,20 @@ start_tunnel() {
   fi
   CURRENT_URL="$url"
   echo "$url" > "$LOG_DIR/url"
+
+  # só publica depois que a URL pública responder de verdade
+  # (o Cloudflare pode demorar ~1-2 min para ativar o quick tunnel)
+  local ok=0
+  for _ in $(seq 1 45); do
+    if curl -sf --max-time 10 "$url/api/health" > /dev/null 2>&1; then ok=1; break; fi
+    sleep 4
+  done
+  if [ "$ok" -ne 1 ]; then
+    log "Aviso: a URL pública ainda não respondeu — publicando assim mesmo para o app tentar"
+  else
+    log "URL pública respondendo"
+  fi
+
   log "Tunnel no ar: $url"
   publish_config "$url"
 }
@@ -119,15 +133,47 @@ trap cleanup EXIT INT TERM
 
 start_tunnel
 
-# ---------- monitor: reinicia o tunnel se ele cair ----------
+# ---------- monitor: reinicia o tunnel se ele cair ou ficar inútil ----------
+# Os "quick tunnels" do Cloudflare podem ser removidos pelo servidor deles.
+# Nesse caso o processo do cloudflared continua vivo tentando reconectar,
+# mas a URL não funciona mais — por isso verificamos a URL pública de verdade.
+FAILED_CHECKS=0
 while true; do
   sleep 15
   if ! kill -0 "$SERVER_PID" 2>/dev/null; then
     log "ERRO: o servidor morreu. Log:"; tail -20 "$LOG_DIR/server.log"
     exit 1
   fi
+
+  restart=0
   if ! kill -0 "$TUNNEL_PID" 2>/dev/null; then
     log "Tunnel caiu — reiniciando..."
+    restart=1
+  elif grep -q "Tunnel not found" "$LOG_DIR/tunnel.log" 2>/dev/null; then
+    log "Tunnel invalidado pelo Cloudflare — reiniciando..."
+    restart=1
+  elif [ -n "$CURRENT_URL" ]; then
+    if curl -sf --max-time 12 "$CURRENT_URL/api/health" > /dev/null 2>&1; then
+      FAILED_CHECKS=0
+      # auto-cura: se a config publicada não bate com a URL viva,
+      # republica (ex.: o push falhou quando o túnel mudou)
+      if ! grep -q "$CURRENT_URL" "$REPO/push-config.json" 2>/dev/null; then
+        log "Config publicada está desatualizada — republicando..."
+        publish_config "$CURRENT_URL"
+      fi
+    else
+      FAILED_CHECKS=$((FAILED_CHECKS + 1))
+      if [ "$FAILED_CHECKS" -ge 3 ]; then
+        log "Tunnel sem resposta ($FAILED_CHECKS verificações) — reiniciando..."
+        restart=1
+        FAILED_CHECKS=0
+      fi
+    fi
+  fi
+
+  if [ "$restart" -eq 1 ]; then
+    kill "$TUNNEL_PID" 2>/dev/null || true
+    sleep 2
     start_tunnel
   fi
 done
