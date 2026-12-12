@@ -19,7 +19,10 @@ const PORT = 8899;
 const BASE = `http://127.0.0.1:${PORT}`;
 
 let server;
-let fakePushServer;
+// todos os servidores fake de push criados (um por teste)
+// precisam ser encerrados: um socket/listen aberto mantém o
+// event loop vivo e o runner de testes nunca termina.
+const fakePushServers = [];
 let received = [];
 
 // o web-push valida o certificado do endpoint de destino;
@@ -40,7 +43,7 @@ function makeSelfSignedCert() {
 
 async function startFakePush() {
   const creds = makeSelfSignedCert();
-  fakePushServer = https.createServer(creds, (req, res) => {
+  const s = https.createServer(creds, (req, res) => {
     let body = '';
     req.on('data', (d) => { body += d; });
     req.on('end', () => {
@@ -50,10 +53,10 @@ async function startFakePush() {
     });
   });
   // fecha conexões keep-alive para o processo do teste poder encerrar
-  fakePushServer.keepAliveTimeout = 100;
-  fakePushServer.closeAllConnections?.();
-  await new Promise((resolve) => fakePushServer.listen(0, '127.0.0.1', resolve));
-  return fakePushServer.address().port;
+  s.keepAliveTimeout = 100;
+  fakePushServers.push(s);
+  await new Promise((resolve) => s.listen(0, '127.0.0.1', resolve));
+  return s.address().port;
 }
 
 async function makeSubscription(endpoint) {
@@ -99,12 +102,17 @@ test.before(async () => {
   });
 });
 
-test.after(() => {
-  server.close();
-  server.closeAllConnections?.();
-  if (fakePushServer) {
-    fakePushServer.close();
-    fakePushServer.closeAllConnections?.();
+test.after(async () => {
+  // fecha o servidor da Luna e TODOS os fakes de push
+  if (server) {
+    await new Promise((resolve) => {
+      server.close(() => resolve());
+      server.closeAllConnections?.();
+    });
+  }
+  for (const s of fakePushServers) {
+    await new Promise((resolve) => s.close(() => resolve()));
+    s.closeAllConnections?.();
   }
 });
 
