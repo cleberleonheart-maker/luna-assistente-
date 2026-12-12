@@ -114,12 +114,25 @@ JSON
   log "push-config.json atualizado"
 
   if command -v gh >/dev/null 2>&1 && [ -d "$REPO/.git" ]; then
-    ( cd "$REPO" \
-      && git add push-config.json \
-      && ( git diff --cached --quiet || git commit -m "chore: atualiza URL do servidor de push" >/dev/null 2>&1 ) \
-      && git push >/dev/null 2>&1 ) \
-      && log "Publicado no GitHub (Pages)" \
-      || log "Aviso: não consegui publicar no GitHub"
+    local published=0
+    for attempt in 1 2 3; do
+      if ( cd "$REPO" \
+        && timeout 30 git add push-config.json \
+        && ( git diff --cached --quiet || timeout 30 git commit -m "chore: atualiza URL do servidor de push" >/dev/null 2>&1 ) \
+        && timeout 120 git push >/dev/null 2>&1 ); then
+        published=1
+        break
+      fi
+      # pode ter conflitado com outro commit: tenta rebasear e repetir
+      ( cd "$REPO" && timeout 60 git pull --rebase --autostash >/dev/null 2>&1 ) || true
+      log "Aviso: publicação no GitHub falhou (tentativa $attempt) — tentando de novo"
+      sleep 5
+    done
+    if [ "$published" -eq 1 ]; then
+      log "Publicado no GitHub (Pages)"
+    else
+      log "ERRO: não consegui publicar no GitHub (o app tentará a URL antiga)"
+    fi
   fi
 }
 
