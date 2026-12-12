@@ -164,7 +164,6 @@ function sendJson(res, code, obj) {
   });
   res.end(data);
 }
-
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let raw = '';
@@ -303,9 +302,14 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, '0.0.0.0', () => {
-  console.log('[luna-push] ouvindo em http://0.0.0.0:' + PORT);
-  console.log('[luna-push] VAPID public key:', vapid.publicKey);
-});
+// Só abre a porta quando executado direto (node server.js).
+// Nos testes o servidor é criado sob demanda, para não deixar
+// handles abertos travando o runner.
+if (require.main === module) {
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log('[luna-push] ouvindo em http://0.0.0.0:' + PORT);
+    console.log('[luna-push] VAPID public key:', vapid.publicKey);
+  });
+}
 
 module.exports = { server, loadVapid };

@@ -49,6 +49,9 @@ async function startFakePush() {
       res.end('ok');
     });
   });
+  // fecha conexões keep-alive para o processo do teste poder encerrar
+  fakePushServer.keepAliveTimeout = 100;
+  fakePushServer.closeAllConnections?.();
   await new Promise((resolve) => fakePushServer.listen(0, '127.0.0.1', resolve));
   return fakePushServer.address().port;
 }
@@ -92,13 +95,17 @@ test.before(async () => {
   server = require('../server.js').server;
   await new Promise((resolve) => {
     if (server.listening) return resolve();
-    server.on('listening', resolve);
+    server.listen(PORT, '127.0.0.1', resolve);
   });
 });
 
 test.after(() => {
   server.close();
-  if (fakePushServer) fakePushServer.close();
+  server.closeAllConnections?.();
+  if (fakePushServer) {
+    fakePushServer.close();
+    fakePushServer.closeAllConnections?.();
+  }
 });
 
 test('subscribe + envio de push chega no endpoint do navegador', async () => {
